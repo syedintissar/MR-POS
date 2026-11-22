@@ -1,0 +1,2 @@
+{{-- Developer credit on every printed document. Fixed text (App\Support\DeveloperCredit), not a setting: it cannot be switched off. --}}
+<div class="dev-credit" style="display:block;margin-top:2mm;padding-top:1mm;border-top:1px dotted #000;text-align:center;font-size:.8em;line-height:1.3;color:#000">{{ \App\Support\DeveloperCredit::BY }}<br>{{ \App\Support\DeveloperCredit::NAME }} · Contact No {{ \App\Support\DeveloperCredit::PHONE }}</div>

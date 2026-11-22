@@ -109,6 +109,7 @@
         </table>
         @if($s->string('receipt.footer'))<p class="c small muted" style="margin-top:14px">{{ $s->string('receipt.footer') }}</p>@endif
     @endif
+        @include('partials.print-credit')
 </div>
 </body>
 </html>

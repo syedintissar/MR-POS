@@ -76,6 +76,7 @@
         </table>
 
         <div class="sign"><div>Sent by ({{ $return->creator?->name }})</div><div>Received for {{ $return->supplier->name }}</div></div>
+        @include('partials.print-credit')
     </div>
 </body>
 </html>

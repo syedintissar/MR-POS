@@ -114,6 +114,7 @@
 
     <table class="sign"><tr><td><span>Customer signature</span></td><td><span>Authorised signature</span></td></tr></table>
     @if($barcode)<div class="c" style="margin-top:6mm">@if($barcodeImage)<img src="{{ $barcodeImage }}" style="width:55mm;height:11mm" alt="">@else<div style="display:inline-block;width:55mm">{!! $barcode !!}</div>@endif<div class="small muted">{{ $sale->invoice_no }}</div></div>@endif
+    @include('partials.print-credit')
 </div>
 @if($autoprint)
 <script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 150); });</script>

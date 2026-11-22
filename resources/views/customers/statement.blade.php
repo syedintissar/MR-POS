@@ -77,6 +77,7 @@
     @endif
 
     <p class="muted" style="margin-top:10px">{{ Money::symbol() }} · A positive closing balance is the amount owed to us; a negative one is the customer's money we hold.</p>
+    @include('partials.print-credit')
 </div>
 </body>
 </html>
