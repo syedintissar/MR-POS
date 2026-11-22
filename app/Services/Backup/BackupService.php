@@ -185,8 +185,11 @@ class BackupService
         $weeklyDay = (int) $this->settings->get('backup.weekly_day');
         $source = $this->absolutePath($daily);
 
-        $hasRecentWeekly = Backup::available()->where('tier', Backup::TIER_WEEKLY)->where('started_at', '>=', now()->subDays(7))->exists();
-        if (now()->dayOfWeek === $weeklyDay || ! $hasRecentWeekly) {
+        $weekly = Backup::available()->where('tier', Backup::TIER_WEEKLY);
+        $hasRecentWeekly = (clone $weekly)->where('started_at', '>=', now()->subDays(7))->exists();
+        // only the first daily backup of the weekly day is kept as that week's copy (a second one would push out an older week)
+        $hasWeeklyToday = (clone $weekly)->where('started_at', '>=', now()->startOfDay())->exists();
+        if (! $hasWeeklyToday && (now()->dayOfWeek === $weeklyDay || ! $hasRecentWeekly)) {
             $this->copyAsTier($daily, $source, Backup::TIER_WEEKLY);
         }
 
