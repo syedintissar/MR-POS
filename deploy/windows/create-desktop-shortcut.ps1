@@ -1,4 +1,6 @@
 # Creates the MR-POS icon on the Desktop (and deploy\windows\MR-POS.ico). Run once; no administrator needed.
+# -AllUsers puts it on the shared Desktop, so every Windows account on the PC sees it (needs administrator).
+param([switch]$AllUsers)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -23,7 +25,7 @@ $w.Write([uint16]0); $w.Write([uint16]1); $w.Write([uint16]1)
 $w.Write([byte]0); $w.Write([byte]0); $w.Write([byte]0); $w.Write([byte]0); $w.Write([uint16]1); $w.Write([uint16]32)
 $w.Write([uint32]$png.Length); $w.Write([uint32]22); $w.Write($png); $w.Close()
 
-$desktop = [Environment]::GetFolderPath('Desktop')
+$desktop = [Environment]::GetFolderPath($(if ($AllUsers) { 'CommonDesktopDirectory' } else { 'Desktop' }))
 $sh = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $desktop 'MR-POS.lnk'))
 $sh.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
 $sh.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'MR-POS.ps1')`""
