@@ -78,6 +78,7 @@
 {{ $quotation->notes }}</div>@endif
 
         <div class="sign"><div>For {{ $shop }}</div></div>
+        @include('partials.print-credit')
     </div>
 </body>
 </html>

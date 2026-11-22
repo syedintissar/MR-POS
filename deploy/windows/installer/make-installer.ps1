@@ -82,11 +82,14 @@ Copy-Tree $MariaDir (Join-Path $Pay 'mariadb') @("$MariaDir\data", "$MariaDir\in
 New-Item -ItemType Directory -Force -Path (Join-Path $Pay 'apache\logs') | Out-Null
 
 Say '5/6 Microsoft Visual C++ runtime'
-try {
-    Invoke-WebRequest 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile (Join-Path $Pay 'vc_redist.x64.exe') -UseBasicParsing
-} catch {
-    Say 'Could not download it (no internet?). The installer still works on laptops that already have it.' Yellow
+$vcExe = Join-Path $Pay 'vc_redist.x64.exe'
+& curl.exe -sS -L --max-time 300 -o $vcExe 'https://aka.ms/vs/17/release/vc_redist.x64.exe'   # curl: PowerShell 5.1's own download often fails on TLS
+$sig = if (Test-Path $vcExe) { Get-AuthenticodeSignature $vcExe } else { $null }
+if (-not $sig -or $sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notlike 'CN=Microsoft Corporation*') {
+    Remove-Item $vcExe -ErrorAction SilentlyContinue
+    Say 'Could not download the runtime (no internet?). The installer still works on laptops that already have it.' Yellow
 }
+$global:LASTEXITCODE = 0
 
 Say '6/6 The installer itself'
 Copy-Item (Join-Path $PSScriptRoot 'INSTALL-MR-POS.cmd') $Out

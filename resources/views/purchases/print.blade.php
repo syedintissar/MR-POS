@@ -83,6 +83,7 @@
 
         @if($purchase->notes)<p><strong>Notes:</strong> {{ $purchase->notes }}</p>@endif
         <div class="sign"><div>Received by</div><div>Authorised by</div></div>
+        @include('partials.print-credit')
     </div>
 </body>
 </html>

@@ -253,7 +253,7 @@ Click a role to tick or untick permissions. Permissions marked *cost / profit* s
 - **Sales**: the largest discount a cashier can give without a manager, how long a sale can be voided, store credit, rounding.
 - **Inventory**: the default low-stock level, and whether selling below zero stock is allowed (off).
 - **Printing**: printer name and model (for your reference), paper width (58 / 72 / 80 mm), margins, font size, number of copies, and whether receipts print automatically. Receipts print through the browser to the Windows default printer of each counter PC.
-- **Receipt text**: extra header, footer message, and the terms printed on repair slips.
+- **Receipt text**: extra header, footer message, and the terms printed on repair slips. Every printed receipt, invoice, slip, quotation and statement also ends with the fixed line "Software Designed and Developed by Engr. Syed Intissar Mehdi · Contact No 0319-0855540"; it is part of the program, not a setting, so it cannot be changed or removed here.
 - **Security**: minimum password length, automatic logout time, and an optional list of allowed computers (the system will not let you lock yourself out).
 - **Document numbers**: the prefix and number of digits for invoices, job cards, receipts and so on. Numbers are never reused.
 

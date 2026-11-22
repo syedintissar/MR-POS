@@ -95,7 +95,7 @@ foreach ($p in 'app\artisan', 'php\php.exe', 'apache\bin\httpd.exe', 'mariadb\bi
     if (-not (Test-Path (Join-Path $Pay $p))) { Fail "The installer folder is incomplete ($p missing). Copy the whole MR-POS-Installer folder again." }
 }
 $drive = Get-PSDrive ($AppDir.Substring(0, 1))
-if ($drive.Free -lt 3GB) { Fail ("Drive $($drive.Name): has only {0:N1} GB free; at least 3 GB are needed." -f ($drive.Free / 1GB)) }
+if ($drive.Free -lt 2GB) { Fail ("Drive $($drive.Name): has only {0:N1} GB free; at least 2 GB are needed." -f ($drive.Free / 1GB)) }
 if ((Test-Path $AppDir) -and -not (Test-Path "$AppDir\artisan") -and (Get-ChildItem $AppDir -Force | Select-Object -First 1)) {
     Fail "$AppDir already exists and is not MR-POS. Move it away, then run the installer again."
 }
@@ -151,7 +151,7 @@ if (-not (Test-Path "$MariaDir\data\mysql")) {
     Run 'Preparing the database files' { & "$MariaDir\bin\mariadb-install-db.exe" "--datadir=$MariaFwd/data" "--password=$RootPw" }
     Set-Content -Path $PwFile -Value $RootPw -NoNewline
     Admins-Only $PwFile
-} elseif (Test-Path $PwFile) {
+} elseif (-not $Update -and (Test-Path $PwFile)) {
     $RootPw = (Get-Content $PwFile -Raw).Trim()
 }
 if (-not (Listening $DbPort)) {

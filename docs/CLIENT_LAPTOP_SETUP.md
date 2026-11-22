@@ -1,5 +1,35 @@
 # Installing MR-POS on a Fresh Laptop
 
+## The easy way: the one-click installer
+
+**On the developer's PC (once per release):**
+
+```cmd
+cd /d D:\MR-POS
+powershell -ExecutionPolicy Bypass -File deploy\windows\installer\make-installer.ps1
+```
+
+It builds the folder `D:\MR-POS-Installer` (about 550 MB) holding Apache, PHP 8.5, MariaDB 11.4, the Visual C++ runtime and the program at the current commit, with its packages and screens ready. Copy the whole folder to a USB stick. (`-Zip` also makes `D:\MR-POS-Installer.zip`.)
+
+**On the client's laptop (64-bit Windows 10 or 11, no internet needed):**
+
+1. Copy the `MR-POS-Installer` folder from the USB stick to the laptop, for example to the Desktop.
+2. Open it and double-click **INSTALL-MR-POS.cmd**. Answer **Yes** when Windows asks for permission.
+3. Wait (5 to 10 minutes). When it asks, type the **first administrator**: full name, login name and a password of at least 8 characters. Write them down.
+4. At the end press **Enter**: the POS opens in the browser. From now on, open it with the **MR-POS** icon on the Desktop and stop it by closing its window.
+
+What it does by itself: installs the Visual C++ runtime; puts PHP and Apache in `C:\xampp`, MariaDB in `C:\mariadb-11.4` (a Windows service on port 3308, reachable from this laptop only) and the program in `C:\MR-POS`; creates the database and its two accounts with **random passwords** (root password in `C:\mariadb-11.4\.root-pw.txt`, readable by administrators only; the program's in `C:\MR-POS\.env`); saves backups to `D:\MRPOS-Backups` when the laptop has a D: drive; registers the automatic backups; puts the MR-POS icon on every user's Desktop; and runs the final check (`pos:doctor`). A log is kept in `C:\Users\Public\Documents\MR-POS-install-log.txt`.
+
+If it stops with a red message, fix what it says and double-click **INSTALL-MR-POS.cmd** again: it continues and never deletes data.
+
+**Updating later:** build a new installer on the developer's PC, close the MR-POS window on the laptop, and run the new **INSTALL-MR-POS.cmd**. It sees that MR-POS is installed, **backs up the data first**, replaces the program files (never `.env`, uploads or backups) and applies the database changes. Passwords, settings, roles and data stay.
+
+Then do steps 10 and 11 below (first look, restart test).
+
+---
+
+## Manual installation (if the installer cannot be used)
+
 For a Windows 10 or 11 laptop with **nothing installed**. At the end:
 - the program is in `C:\MR-POS`;
 - the database starts by itself when the laptop is switched on;

@@ -202,3 +202,15 @@ The real `mrpos` database was used for the end-to-end checks (install, real back
 | Real database `mrpos` | Not changed. The trial run checked for pending migrations: none (last batch still 7) |
 | Firewall | Not changed. To let other PCs use port 8088 run `setup-firewall.ps1 -Port 8088` as Administrator |
 | Known, not ours | XAMPP's PHP logs `Unable to load dynamic library 'curl'` in both Apaches (a `php_curl.dll` mismatch in XAMPP); MR-POS does not use curl |
+
+---
+
+## 2026-11-22: One-click installer and the developer credit on prints
+
+| Change | Detail |
+|---|---|
+| New files | `deploy\windows\installer\make-installer.ps1` (builds the package on this PC), `install.ps1` + `INSTALL-MR-POS.cmd` (run on the client's laptop); `.gitattributes` keeps `.cmd`/`.bat` files with Windows line endings |
+| Installer package | `D:\MR-POS-Installer` (about 485 MB) built from the current commit: copies of `C:\xampp\apache` (no logs or SSL keys), `C:\xampp\php`, `C:\mariadb-11.4` program files (**never** the `data` folder or `.root-pw.txt`), the program with `composer install --no-dev`, the built screens, and Microsoft's signed `vc_redist.x64.exe` (downloaded with curl, signature checked). Nothing on this PC was changed by building it |
+| Test install | Run twice (new install, then update) into the scratch folder `C:\_it` with its own MariaDB on port 3309, started by hand and stopped afterwards. **`C:\_it` (about 620 MB) is still there**: a safety rule stops me deleting folders directly under `C:\`. Delete it by hand: `rmdir /s /q C:\_it` |
+| Real database / XAMPP / services | Not touched |
+| Prints | Every receipt, invoice (also the PDF), return receipt, service slip, payment receipt, quotation, statement, purchase order and supplier return note ends with the fixed developer credit (`App\Support\DeveloperCredit`, `resources\views\partials\print-credit.blade.php`). It is not a setting; `DeveloperCreditPrintTest` fails if a document loses it |
