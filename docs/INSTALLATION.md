@@ -132,7 +132,7 @@ BACKUP_VERIFY_DATABASE=mrpos_verify
 ### 5.0 The easy way: the MR-POS desktop icon
 1. Once, in PowerShell (no administrator needed): `powershell -ExecutionPolicy Bypass -File D:\MR-POS\deploy\windows\create-desktop-shortcut.ps1`. A blue **POS** icon called **MR-POS** appears on the Desktop.
 2. Double-click it. A window opens and:
-   - **first time only:** installs what is missing (Composer packages, `npm ci` + `npm run build`, `.env` and the security key). Needs the internet once, plus Composer and Node.js installed;
+   - **first time only:** installs what is missing (Composer packages, `npm ci` + `npm run build`, `.env` and the security key). Needs the internet once, plus Node.js and Composer (an installed `composer` command, or `C:\xampp\php\composer.phar`). If `DB_PASSWORD` in `.env` is still empty it opens `.env` in Notepad and stops, so the passwords are filled in first. Step-by-step for a new laptop: [CLIENT_LAPTOP_SETUP.md](CLIENT_LAPTOP_SETUP.md);
    - starts MariaDB (port 3308) if it is not running;
    - **new database:** runs `php artisan pos:install` in the window, where you type the administrator's name and password yourself;
    - **after a program update** with new database changes: makes a *safety* backup first, then applies them. If the backup fails, nothing is changed;

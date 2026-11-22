@@ -1,12 +1,18 @@
 # Installing MR-POS on a Fresh Laptop
 
-For a Windows 10 or 11 laptop with **nothing installed**. At the end the program is in `C:\MR-POS`, backups go to `D:\MRPOS-Backups`, everything starts by itself when the laptop is switched on, and the POS opens in the browser at `http://mr-pos.local`.
+For a Windows 10 or 11 laptop with **nothing installed**. At the end:
+- the program is in `C:\MR-POS`;
+- the database starts by itself when the laptop is switched on;
+- backups go to `D:\MRPOS-Backups`;
+- the POS is opened with the **MR-POS icon** on the Desktop (or, if you choose option B in step 8, it runs all the time).
 
+Before you start:
 - The **internet is needed only during this installation**. Afterwards the shop works with no internet.
 - Almost every step is a command. Open the Start menu, type `cmd`, right-click **Command Prompt** and choose **Run as administrator**. Use that one window for the whole guide.
 - Copy one block at a time, paste it, press Enter, and wait until it finishes.
 - You choose **three passwords** along the way: the database root password, the application's database password and the backup account's password. Use letters and digits only (no `&`, `%`, `"` or spaces). Write them down and keep them away from the laptop.
-- The same PHP, Apache and MariaDB versions run on the developer's PC. The steps were put together from that working setup; the full sequence has not been run end to end on a blank laptop, so do it once before the client is waiting and tell the developer if a step differs.
+- The same PHP, Apache and MariaDB versions run on the developer's PC, and the desktop icon was tested there. The full sequence has not been run end to end on a blank laptop, so do it once before the client is waiting and tell the developer if a step differs.
+- Have the login of a GitHub account that may read the (private) repository ready.
 
 Time: about 45 minutes, most of it downloads.
 
@@ -54,13 +60,13 @@ The repository is private, so a GitHub sign-in window opens: sign in with an acc
 ```cmd
 git clone https://github.com/syedintissar/MR-POS.git C:\MR-POS
 cd /d C:\MR-POS
-git branch -a
+dir deploy\windows\MR-POS.ps1
 ```
 
-If the list shows `remotes/origin/phase-11-cash-book` and that work has **not** been merged into `main` yet, switch to it (it holds the cash & bank book):
+If `dir` says **File Not Found**, the desktop icon has not been merged into `main` on GitHub yet (pull request #5). Either merge it on GitHub first and run `git pull`, or switch to its branch:
 
 ```cmd
-git switch phase-11-cash-book
+git switch phase-10-desktop-launcher
 ```
 
 From here on, every command is run inside `C:\MR-POS`.
@@ -107,12 +113,10 @@ C:\mariadb-11.4\bin\mariadb.exe --user=root -p --host=127.0.0.1 --port=3308 < C:
 del C:\mariadb-11.4\setup.sql
 ```
 
-## 7. Install the program
+## 7. The settings file (`.env`)
 
 ```cmd
-C:\xampp\php\php.exe C:\xampp\php\composer.phar install --no-dev --optimize-autoloader
 copy .env.example .env
-C:\xampp\php\php.exe artisan key:generate
 mkdir D:\MRPOS-Backups
 notepad .env
 ```
@@ -120,17 +124,70 @@ notepad .env
 In Notepad change these four lines (the last one starts with `# ` in the file: remove the `# `), then save and close:
 
 ```ini
-APP_URL=http://mr-pos.local
+APP_URL=http://localhost:8088
 DB_PASSWORD=your application password from step 6
 BACKUP_DB_PASSWORD=your backup password from step 6
 BACKUP_ROOT=D:\MRPOS-Backups
 ```
 
+If you will choose option B in step 8, use `APP_URL=http://mr-pos.local` instead.
+
 No `D:` drive on the laptop? Use a USB drive's letter instead, or leave `BACKUP_ROOT` as it was (backups then stay in `C:\MR-POS\storage\app\backups`, which does not protect against a disk failure).
 
-Build the pages and create the tables. `pos:install` asks for the name, login name and password of the **first administrator**; there is no default password.
+## 8. Choose how the POS starts
+
+|  | **A. Desktop icon** (recommended) | B. Always on |
+|---|---|---|
+| Starts | when someone double-clicks **MR-POS** | with Windows, even when nobody is logged in |
+| Stops | when its window is closed | only when the laptop shuts down |
+| Address | `http://localhost:8088` | `http://mr-pos.local` |
+
+Do **A or B**, not both. The database runs all the time in both cases (step 5).
+
+### 8A. The desktop icon
+
+Make the icon. Run this while logged in as the Windows user who will work on the laptop (if that is a different account from the one you are using now, log in as that user and run the line again in a normal Command Prompt):
 
 ```cmd
+powershell -ExecutionPolicy Bypass -File deploy\windows\create-desktop-shortcut.ps1
+```
+
+A blue **POS** icon called **MR-POS** appears on the Desktop. **Double-click it.** A window opens. The first time it installs everything, which takes 5 to 15 minutes and needs the internet:
+
+1. `Installing PHP packages (composer)`
+2. `Installing front-end packages (npm)`, then `Building the screens (npm run build)`
+3. `Creating the security key`
+4. `First-time setup of the database`: type the **first administrator's** name, login name and password. There is no default password.
+5. `Preparing the screens for a fast first page`
+6. `Starting Apache on port 8088`. The browser opens the login page.
+
+If a red message appears, the window waits for Enter. Fix what it says and double-click the icon again: it continues where it stopped.
+
+**Every day after that:** double-click **MR-POS**, then work in the browser. Leave the window open (you can minimise it). To stop, close the window or press **Q** in it. Apache stops with it.
+
+Check the setup while the window is open:
+
+```cmd
+C:\xampp\php\php.exe artisan pos:doctor
+```
+
+It must end with `All required checks passed.`
+
+Optional: start MR-POS by itself when the user logs in to Windows:
+
+```cmd
+powershell -Command "Copy-Item ([Environment]::GetFolderPath('Desktop') + '\MR-POS.lnk') ([Environment]::GetFolderPath('Startup'))"
+```
+
+Optional: other computers on the shop network can use the POS at `http://<laptop-ip>:8088` while the window is open. Allow that once with `powershell -ExecutionPolicy Bypass -File deploy\windows\setup-firewall.ps1 -Port 8088`.
+
+### 8B. Always on (Apache as a Windows service)
+
+Install the program. `pos:install` asks for the name, login name and password of the **first administrator**; there is no default password.
+
+```cmd
+C:\xampp\php\php.exe C:\xampp\php\composer.phar install --no-dev --optimize-autoloader
+C:\xampp\php\php.exe artisan key:generate
 npm ci
 npm run build
 C:\xampp\php\php.exe artisan pos:install
@@ -138,9 +195,7 @@ C:\xampp\php\php.exe artisan pos:doctor
 C:\xampp\php\php.exe artisan optimize
 ```
 
-`pos:doctor` must end with `All required checks passed.`
-
-## 8. Web server: address, service, start
+`pos:doctor` must end with `All required checks passed.` Then set up the address and the web server:
 
 ```cmd
 type deploy\windows\httpd-vhosts.client.conf >> C:\xampp\apache\conf\extra\httpd-vhosts.conf
@@ -158,56 +213,60 @@ net start Apache2.4
 
 If Apache will not start, another program is using port 80 (often Skype or IIS). Find it with `netstat -ano | findstr :80` and stop it.
 
-## 9. Automatic backups (the scheduler)
-
-Runs the automatic daily backup and the nightly checks, whether or not anybody is logged in:
-
-```cmd
-powershell -ExecutionPolicy Bypass -File deploy\windows\install-scheduler.ps1 -ProjectPath C:\MR-POS -RunAsSystem
-```
-
-## 10. Open the POS automatically when Windows starts
+Open the POS automatically when Windows starts (run this while logged in as the user who will work on the laptop):
 
 ```cmd
 (echo [InternetShortcut]& echo URL=http://mr-pos.local/)> "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\MR-POS.url"
 ```
 
-Run this while logged in as the Windows user who will work on the laptop.
+## 9. Automatic backups (the scheduler)
 
-## 11. First look
+Runs the automatic daily backup and the nightly checks, whether or not anybody is logged in. With option A the backups run even while the MR-POS window is closed: they only need the database.
 
 ```cmd
-start http://mr-pos.local
+powershell -ExecutionPolicy Bypass -File deploy\windows\install-scheduler.ps1 -ProjectPath C:\MR-POS -RunAsSystem
+```
+
+## 10. First look
+
+With the POS open in the browser (option A: the MR-POS window is open; option B: `start http://mr-pos.local`):
+
+```cmd
 C:\xampp\php\php.exe artisan pos:backup:run --tier=manual
 C:\xampp\php\php.exe artisan pos:backup:verify --latest
 dir D:\MRPOS-Backups\manual
 C:\xampp\php\php.exe artisan pos:integrity:check
 ```
 
-Log in with the administrator from step 7. A backup file must be listed in `D:\MRPOS-Backups\manual`, verification must say `PASSED` and the integrity check must say it passed. Then, in the program:
+Log in with the administrator you created. A backup file must be listed in `D:\MRPOS-Backups\manual`, verification must say `PASSED` and the integrity check must say it passed. Then, in the program:
 
 1. **Settings:** shop name, address, phone, logo, receipt text; test the receipt printer with one sale.
 2. **Backups → Backup Now** once from the page too (this proves the web server can write to `D:`), then print the **Recovery Kit** and keep it away from the laptop.
 3. **Money → Cash & bank → Accounts:** check the accounts and where each payment method pays into, then enter each account's opening balance.
 4. Products, suppliers and customers: see [GO_LIVE.md](GO_LIVE.md).
 
-## 12. Prove that it starts by itself
+## 11. Prove that it starts after a restart
 
-Restart the laptop. After logging in to Windows, the browser must open the POS login page without anyone starting anything. If you want to check by hand:
+Restart the laptop and log in to Windows.
+
+- **Option A:** double-click **MR-POS** (or wait, if you copied it to Startup). The login page must open.
+- **Option B:** the browser must open the POS login page without anyone starting anything.
+
+To check by hand:
 
 ```cmd
-sc query Apache2.4 | findstr STATE
 sc query MariaDB114 | findstr STATE
+sc query Apache2.4 | findstr STATE
 schtasks /query /tn "MRPOS Scheduler"
 ```
 
-Both services must say `RUNNING`. Finally switch the Wi-Fi off and open `http://mr-pos.local` again: it must work exactly the same.
+`MariaDB114` must say `RUNNING`. `Apache2.4` must say `RUNNING` for option B; for option A it does not exist, which is correct. Finally switch the Wi-Fi off and open the POS again: it must work exactly the same.
 
 ---
 
 ## Installing an update later
 
-With the shop closed, in an administrator Command Prompt:
+With the shop closed (option A: close the MR-POS window first), in an administrator Command Prompt:
 
 ```cmd
 cd /d C:\MR-POS
@@ -221,6 +280,8 @@ C:\xampp\php\php.exe artisan optimize
 C:\xampp\php\php.exe artisan pos:integrity:check
 ```
 
+Option A: then double-click **MR-POS** as usual. (If you forget `migrate`, the icon notices the waiting database changes, makes a safety backup and applies them itself.)
+
 ## If something goes wrong
 
 | What you see | What to do |
@@ -228,12 +289,16 @@ C:\xampp\php\php.exe artisan pos:integrity:check
 | `winget` is not recognised | Install **App Installer** from the Microsoft Store |
 | A download stops half-way (`curl: (18)`), or `tar` says the file is damaged | Run the same `curl` line again with `-C -` added after `curl` (it continues where it stopped). The MariaDB file is about 95 MB |
 | `git` or `npm` is not recognised after step 1 | Close the Command Prompt and open a new one as administrator |
+| The MR-POS window opens Notepad and says to fill in `DB_PASSWORD` | Step 7 was not finished: fill in both passwords, save, double-click the icon again |
+| The MR-POS window says `Installing PHP packages` or `npm` failed | Usually no internet. Connect and double-click the icon again |
+| The MR-POS window says `Apache did not start. Is port 8088 used…` | Another program has port 8088: find it with `netstat -ano \| findstr :8088`. Or change `$Port = 8088` at the top of `deploy\windows\MR-POS.ps1` (and `APP_URL` in `.env`) |
+| The MR-POS window flashes and disappears | Run it in the Command Prompt to read the message: `powershell -ExecutionPolicy Bypass -File C:\MR-POS\deploy\windows\MR-POS.ps1` |
 | `pos:install` or `pos:doctor` says the database cannot be reached | `sc query MariaDB114` must say RUNNING; check `DB_PASSWORD` in `.env`, then run `C:\xampp\php\php.exe artisan config:clear` |
-| The browser says "This site can't be reached" | `net start Apache2.4`; check that `C:\Windows\System32\drivers\etc\hosts` has the line `127.0.0.1 mr-pos.local` |
-| The XAMPP welcome page opens instead of the POS | Step 8's first line was not run, or Apache was not restarted: `net stop Apache2.4` then `net start Apache2.4` |
-| A page shows "500 Server Error" | `notepad C:\MR-POS\storage\logs\laravel.log` and send the last lines to the developer |
+| Option B: the browser says "This site can't be reached" | `net start Apache2.4`; check that `C:\Windows\System32\drivers\etc\hosts` has the line `127.0.0.1 mr-pos.local` |
+| Option B: the XAMPP welcome page opens instead of the POS | The `httpd-vhosts` line in 8B was not run, or Apache was not restarted: `net stop Apache2.4` then `net start Apache2.4` |
+| A page shows "500 Server Error" | `notepad C:\MR-POS\storage\logs\laravel.log` (option A also: `storage\logs\apache-error.log`) and send the last lines to the developer |
 | A red backup warning on the dashboard | Open **Backups**: each warning says what to fix. "Scheduled-task runner is not running" means step 9 was not done |
-| After changing `.env` nothing changes | `C:\xampp\php\php.exe artisan optimize` (the settings are cached) |
+| After changing `.env` nothing changes | `C:\xampp\php\php.exe artisan optimize:clear` (the settings were cached), then option B: `C:\xampp\php\php.exe artisan optimize` |
 
 ## What must never be lost
 
