@@ -21,11 +21,15 @@ if (-not (Test-Path $ini)) {
 
 $text = [IO.File]::ReadAllText($ini)
 
-# extensions: remove the leading ";" (or add the line when it is not there at all)
+# extensions: remove the leading ";" (or add the line when it is not there at all).
+# XAMPP's php.ini names some as "php_openssl.dll": that is the same extension, so it is never added a second time
+# (PHP would warn "Module already loaded" on every command).
 foreach ($ext in 'curl', 'fileinfo', 'gd', 'intl', 'mbstring', 'openssl', 'pdo_mysql', 'sodium', 'zip') {
-    if ($text -match "(?m)^\s*extension\s*=\s*$ext\s*$") { continue }
-    if ($text -match "(?m)^\s*;\s*extension\s*=\s*$ext\s*$") {
-        $text = [regex]::Replace($text, "(?m)^\s*;\s*extension\s*=\s*$ext\s*$", "extension=$ext")
+    $name = "`"?(php_)?$ext(\.dll)?`"?"
+    if ($text -match "(?m)^\s*extension\s*=\s*$name\s*$") { continue }
+    $off = "(?m)^\s*;\s*extension\s*=\s*$name\s*$"
+    if ($text -match $off) {
+        $text = ([regex]$off).Replace($text, "extension=$ext", 1)
     } else {
         $text += "`r`nextension=$ext"
     }
