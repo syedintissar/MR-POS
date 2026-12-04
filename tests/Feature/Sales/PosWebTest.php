@@ -374,6 +374,8 @@ class PosWebTest extends TestCase
     {
         $settings = app(SettingsService::class);
         $settings->set('shop.name', 'Mr Printer & Tuner');
+        $settings->set('shop.tagline', 'Deal in: Photocopier, Printer');
+        $settings->set('shop.address', 'Shop 14B, Taj Mahal Plaza');
         $settings->set('shop.phone', '0300-1112223');
         $settings->set('receipt.footer', 'Thank you, come again!');
         $settings->set('printing.paper_width_mm', '80');

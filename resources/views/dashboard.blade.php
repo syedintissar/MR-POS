@@ -1,6 +1,7 @@
 @php
     use App\Services\Reports\DashboardService as Dash;
     use App\Support\Money;
+    $brandColor = \App\Support\ThemeColor::palette(app(\App\Services\BrandingService::class)->color())[600];   // the shop's theme colour for its own sales bars
 @endphp
 <x-layouts.app title="Dashboard">
     @if(count($warnings))
@@ -128,14 +129,14 @@
                     <div class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Sales {{ $withProfit ? 'and gross profit ' : '' }}by {{ $glance['trend']['group'] }}</div>
                     <x-chart.bars :labels="$glance['trend']['labels']" :title="'Sales by '.$glance['trend']['group']"
                         :series="array_values(array_filter([
-                            ['name' => 'Invoiced, after returns', 'values' => $glance['trend']['sales'], 'color' => '#c0121b'],
+                            ['name' => 'Invoiced, after returns', 'values' => $glance['trend']['sales'], 'color' => $brandColor],
                             $withProfit ? ['name' => 'Gross profit', 'values' => $glance['trend']['profit'], 'color' => '#059669'] : null,
                         ]))"/>
                 </div>
                 <div class="card card-body">
                     <div class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Last 12 months compared with the year before</div>
                     <x-chart.bars :labels="$glance['year']['labels']" title="Sales over the last 12 months"
-                        :series="[['name' => 'Last 12 months', 'values' => $glance['year']['this_year'], 'color' => '#c0121b'], ['name' => 'Same months a year earlier', 'values' => $glance['year']['last_year'], 'color' => '#cbd5e1']]"/>
+                        :series="[['name' => 'Last 12 months', 'values' => $glance['year']['this_year'], 'color' => $brandColor], ['name' => 'Same months a year earlier', 'values' => $glance['year']['last_year'], 'color' => '#cbd5e1']]"/>
                 </div>
             </div>
 

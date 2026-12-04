@@ -16,13 +16,16 @@ It builds the folder `D:\MR-POS-Installer` (about 550 MB) holding Apache, PHP 8.
 1. Copy the `MR-POS-Installer` folder from the USB stick to the laptop, for example to the Desktop.
 2. Open it and double-click **INSTALL-MR-POS.cmd**. Answer **Yes** when Windows asks for permission.
 3. Wait (5 to 10 minutes). When it asks, type the **first administrator**: full name, login name and a password of at least 8 characters. Write them down.
-4. At the end press **Enter**: the POS opens in the browser. From now on, open it with the **MR-POS** icon on the Desktop and stop it by closing its window.
+4. **Your shop.** A window opens: type the **shop name** and press **Choose logo…** to pick the shop's logo (PNG, JPG or WebP). The main colours of the logo appear as round swatches and the main one is chosen as the **theme colour** (buttons, links, the menu); click another swatch or **Other colour…** to change it, then **Save**. A light colour is darkened just enough to keep button text readable. Without a logo, a round badge with the shop's initials is used. **Skip** leaves it for later (*Settings → Shop* in the program, or run `deploy\windows\shop-branding.ps1` again). The installer is the same for every shop: no shop's name, logo or colour is built in.
+5. At the end press **Enter**: the POS opens in the browser. From now on, open it with the **MR-POS** icon on the Desktop and stop it by closing its window.
 
 What it does by itself: installs the Visual C++ runtime; puts PHP and Apache in `C:\xampp`, MariaDB in `C:\mariadb-11.4` (a Windows service on port 3308, reachable from this laptop only) and the program in `C:\MR-POS`; creates the database and its two accounts with **random passwords** (root password in `C:\mariadb-11.4\.root-pw.txt`, readable by administrators only; the program's in `C:\MR-POS\.env`); saves backups to `D:\MRPOS-Backups` when the laptop has a D: drive; registers the automatic backups; puts the MR-POS icon on every user's Desktop; and runs the final check (`pos:doctor`). A log is kept in `C:\Users\Public\Documents\MR-POS-install-log.txt`.
 
 If it stops with a red message, fix what it says and double-click **INSTALL-MR-POS.cmd** again: it continues and never deletes data.
 
-**Updating later:** build a new installer on the developer's PC, close the MR-POS window on the laptop, and run the new **INSTALL-MR-POS.cmd**. It sees that MR-POS is installed, **backs up the data first**, replaces the program files (never `.env`, uploads or backups) and applies the database changes. Passwords, settings, roles and data stay.
+**Updating later:** build a new installer on the developer's PC, close the MR-POS window on the laptop, and run the new **INSTALL-MR-POS.cmd**. It sees that MR-POS is installed, **backs up the data first**, replaces the program files (never `.env`, uploads or backups) and applies the database changes. Passwords, settings, roles, the shop's name, logo and colour, and data stay.
+
+**Without the window** (for a scripted install): `install.ps1 -ShopName "Star Computers" -LogoPath D:\logo.png -ThemeColor auto` (`-ThemeColor` is `#rrggbb` or `auto` for the logo's main colour). The same can be set at any time with `php artisan pos:brand --name="…" --logo=… --color=auto`.
 
 Then do steps 10 and 11 below (first look, restart test).
 
@@ -270,7 +273,7 @@ C:\xampp\php\php.exe artisan pos:integrity:check
 
 Log in with the administrator you created. A backup file must be listed in `D:\MRPOS-Backups\manual`, verification must say `PASSED` and the integrity check must say it passed. Then, in the program:
 
-1. **Settings:** shop name, address, phone, logo, receipt text; test the receipt printer with one sale.
+1. **Settings:** shop name, address, phone, logo and theme colour (*Settings → Shop*; the logo's colours are offered as swatches), receipt text; test the receipt printer with one sale.
 2. **Backups → Backup Now** once from the page too (this proves the web server can write to `D:`), then print the **Recovery Kit** and keep it away from the laptop.
 3. **Money → Cash & bank → Accounts:** check the accounts and where each payment method pays into, then enter each account's opening balance.
 4. Products, suppliers and customers: see [GO_LIVE.md](GO_LIVE.md).

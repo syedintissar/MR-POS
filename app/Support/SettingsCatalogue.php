@@ -17,13 +17,15 @@ final class SettingsCatalogue
     {
         return [
             // ---- Shop profile -------------------------------------------------
-            'shop.name' => ['group' => 'shop', 'type' => 'string', 'default' => 'MR TECH', 'label' => 'Shop name', 'rules' => 'required|string|max:150'],
-            'shop.tagline' => ['group' => 'shop', 'type' => 'text', 'default' => 'Deal in: Photocopier, Printer, Projector, Scanner, Label, Thermal Printer, Sale & Services, General Order Suppliers', 'label' => 'Line under the shop name', 'rules' => 'nullable|string|max:300', 'help' => 'What the shop deals in. Printed under the name on receipts and invoices.'],
-            'shop.address' => ['group' => 'shop', 'type' => 'text', 'default' => 'Shop # 14B, Ground Floor, Taj Mahal Plaza, 6th Road, Rawalpindi', 'label' => 'Address', 'rules' => 'nullable|string|max:500'],
-            'shop.phone' => ['group' => 'shop', 'type' => 'string', 'default' => '0313-5556182', 'label' => 'Phone', 'rules' => 'nullable|string|max:60'],
+            // No shop's own details are built in: every shop fills these in (the installer asks for the name, logo and colour).
+            'shop.name' => ['group' => 'shop', 'type' => 'string', 'default' => 'My Shop', 'label' => 'Shop name', 'rules' => 'required|string|max:150'],
+            'shop.tagline' => ['group' => 'shop', 'type' => 'text', 'default' => '', 'label' => 'Line under the shop name', 'rules' => 'nullable|string|max:300', 'help' => 'What the shop deals in. Printed under the name on receipts and invoices.'],
+            'shop.address' => ['group' => 'shop', 'type' => 'text', 'default' => '', 'label' => 'Address', 'rules' => 'nullable|string|max:500'],
+            'shop.phone' => ['group' => 'shop', 'type' => 'string', 'default' => '', 'label' => 'Phone', 'rules' => 'nullable|string|max:60'],
             'shop.whatsapp' => ['group' => 'shop', 'type' => 'string', 'default' => '', 'label' => 'WhatsApp', 'rules' => 'nullable|string|max:60'],
-            'shop.email' => ['group' => 'shop', 'type' => 'string', 'default' => 'mrtec.555@gmail.com', 'label' => 'Email', 'rules' => 'nullable|email|max:150'],
+            'shop.email' => ['group' => 'shop', 'type' => 'string', 'default' => '', 'label' => 'Email', 'rules' => 'nullable|email|max:150'],
             'shop.logo_path' => ['group' => 'shop', 'type' => 'string', 'default' => '', 'label' => 'Logo file', 'rules' => 'nullable|string|max:255', 'hidden' => true],
+            'theme.color' => ['group' => 'shop', 'type' => 'color', 'default' => ThemeColor::DEFAULT, 'label' => 'Theme colour', 'rules' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'], 'help' => 'Buttons, links and the menu use this colour. Pick one from your logo; a light colour is darkened just enough to keep button text readable.'],
             'shop.ntn' => ['group' => 'shop', 'type' => 'string', 'default' => '', 'label' => 'NTN / STRN', 'rules' => 'nullable|string|max:40', 'help' => 'Printed on invoices when filled in.'],
 
             // ---- Currency -----------------------------------------------------
@@ -70,9 +72,17 @@ final class SettingsCatalogue
             'printing.auto_print_payment' => ['group' => 'printing', 'type' => 'bool', 'default' => false, 'label' => 'Print automatically after a payment is collected', 'rules' => 'boolean'],
             'printing.open_cash_drawer' => ['group' => 'printing', 'type' => 'bool', 'default' => false, 'label' => 'Printer opens the cash drawer', 'help' => 'Enable "open drawer" in the printer driver too. This is a reminder flag for the receipt layout.', 'rules' => 'boolean'],
 
+            // ---- Barcode labels (Products -> Barcode labels; each can be changed for one print run there) ----
+            'labels.default_size' => ['group' => 'labels', 'type' => 'select', 'default' => LabelSizes::DEFAULT, 'label' => 'Label size', 'options' => LabelSizes::options(), 'rules' => 'required|in:'.implode(',', array_keys(LabelSizes::SIZES)), 'help' => 'Chosen when the Barcode labels page opens.'],
+            'labels.printer_dpi' => ['group' => 'labels', 'type' => 'select', 'default' => '203', 'label' => 'Label printer resolution', 'options' => ['203' => '203 dpi (8 dots/mm, most thermal label printers)', '300' => '300 dpi (12 dots/mm)'], 'rules' => 'required|in:203,300', 'help' => 'On the sticker under the printer or in its manual. Every bar is made a whole number of printer dots wide, so bars print evenly and scan first time. A4 sheets are worked out for an office laser or inkjet printer.'],
+            'labels.show_shop_name' => ['group' => 'labels', 'type' => 'bool', 'default' => true, 'label' => 'Print the shop name on each label', 'rules' => 'boolean'],
+            'labels.shop_name' => ['group' => 'labels', 'type' => 'string', 'default' => '', 'label' => 'Shop name on labels', 'rules' => 'nullable|string|max:40', 'help' => 'Leave empty to use the shop name. A short name fits small labels better.'],
+            'labels.show_product_name' => ['group' => 'labels', 'type' => 'bool', 'default' => true, 'label' => 'Print the product name on each label', 'help' => 'Up to two lines; a longer name is cut short.', 'rules' => 'boolean'],
+            'labels.show_price' => ['group' => 'labels', 'type' => 'bool', 'default' => false, 'label' => 'Print the sale price on each label', 'rules' => 'boolean'],
+
             // ---- Receipt / invoice text ------------------------------------------
             'receipt.header' => ['group' => 'receipt', 'type' => 'text', 'default' => '', 'label' => 'Extra header text', 'rules' => 'nullable|string|max:300'],
-            'receipt.footer' => ['group' => 'receipt', 'type' => 'text', 'default' => 'Thank you for shopping at MR TECH!', 'label' => 'Footer message', 'rules' => 'nullable|string|max:300'],
+            'receipt.footer' => ['group' => 'receipt', 'type' => 'text', 'default' => 'Thank you for your business!', 'label' => 'Footer message', 'rules' => 'nullable|string|max:300'],
             'receipt.show_logo' => ['group' => 'receipt', 'type' => 'bool', 'default' => true, 'label' => 'Show logo', 'rules' => 'boolean'],
             'receipt.show_cashier' => ['group' => 'receipt', 'type' => 'bool', 'default' => true, 'label' => 'Show cashier name', 'rules' => 'boolean'],
             'receipt.service_terms' => ['group' => 'receipt', 'type' => 'text', 'default' => 'Devices not collected within 30 days of notification are not our responsibility. Please bring this slip when collecting.', 'label' => 'Service job terms', 'rules' => 'nullable|string|max:1000'],

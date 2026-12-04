@@ -40,6 +40,7 @@ use Illuminate\Support\Facades\Route;
 
 // Public: shop logo (login page and printed receipts).
 Route::get('/branding/logo', [SettingsController::class, 'logo'])->name('branding.logo');
+Route::get('/branding/mark.svg', [SettingsController::class, 'mark'])->name('branding.mark');
 
 // Public: the footer credit. Pages never carry an outside address (the shop works offline); WhatsApp opens only when it is clicked.
 Route::redirect('/developer', 'https://wa.me/923190855540', 302)->name('developer.whatsapp');   // 0319-0855540

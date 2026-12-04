@@ -50,7 +50,7 @@ export function posApp(cfg, env = {}) {
         query: '', results: [], quick: [], category: null, searching: false, timer: null, pendingEnter: false, searchSeq: 0,
 
         // ---- dialogs and messages
-        pay: { open: false, rows: [], error: '' },
+        pay: { open: false, rows: [], error: '', fresh: false },
         approval: { open: false, reasons: [], username: '', password: '', error: '', busy: false, approver: null },
         hold: { open: false, label: '' },
         resume: { open: false, list: [], busy: false },
@@ -512,7 +512,8 @@ export function posApp(cfg, env = {}) {
             if (!this.lines.length || this.submitting) return;
             if (this.problems.length) { this.error = this.problems[0]; return; }
             this.error = '';
-            this.pay = { open: true, rows: [{ method: this.cashMethod?.id ?? null, amount: parse(this.total, 2) > 0n ? this.total : '', reference: '' }], error: '', dueDate: '' };
+            // "fresh": the amount was filled in for the cashier, so the first key on the cash keypad starts a new number
+            this.pay = { open: true, rows: [{ method: this.cashMethod?.id ?? null, amount: parse(this.total, 2) > 0n ? this.total : '', reference: '' }], error: '', dueDate: '', fresh: true };
         },
 
         closePayment() { this.pay.open = false; },
@@ -529,6 +530,7 @@ export function posApp(cfg, env = {}) {
         payOnAccount() {
             if (!this.customer?.allow_credit) return;
             this.pay.rows = [{ method: this.cashMethod?.id ?? null, amount: '', reference: '' }];
+            this.pay.fresh = true;
         },
 
         /** Pay with the credit the customer holds first, the rest in cash. */
@@ -539,11 +541,93 @@ export function posApp(cfg, env = {}) {
             const rows = [{ method: this.cfg.creditMethodId, amount: format(use, 2), reference: '' }];
             if (total - use > 0n) rows.push({ method: this.cashMethod?.id ?? null, amount: format(total - use, 2), reference: '' });
             this.pay.rows = rows;
+            this.pay.fresh = true;
         },
         fillExact(row) {
             const others = this.pay.rows.filter((r) => r !== row).reduce((a, r) => a + parse(r.amount, 2), 0n);
             const left = parse(this.total, 2) - others;
             row.amount = left > 0n ? format(left, 2) : '';
+            this.pay.fresh = true;
+        },
+
+        // ------------------------------------------------------------------------------------------------ cash calculator
+        // The cash line's amount is what the customer handed over; the change is worked out from it (and printed on the receipt).
+
+        /** The payment line paid in cash (the last one, if there are several); null when nothing is paid in cash. */
+        get cashRow() {
+            const rows = this.pay.rows.filter((r) => this.method(r.method)?.kind === 'cash');
+
+            return rows.length ? rows[rows.length - 1] : null;
+        },
+
+        /** What is left to pay in cash once the other payment lines are counted. */
+        get cashDue() {
+            const row = this.cashRow;
+            if (!row) return '0.00';
+            const others = this.pay.rows.filter((r) => r !== row).reduce((a, r) => a + parse(r.amount, 2), 0n);
+            const due = parse(this.total, 2) - others;
+
+            return format(due > 0n ? due : 0n, 2);
+        },
+
+        /** Round amounts a customer is likely to hand over: the cash due rounded up to the next 100, 500, 1000 and 5000. */
+        get cashSuggestions() {
+            const due = parse(this.cashDue, 2);
+            if (due <= 0n) return [];
+            const out = [];
+            for (const note of [100n, 500n, 1000n, 5000n]) {
+                const step = note * 100n;
+                const up = ((due + step - 1n) / step) * step;
+                const text = format(up, 2);
+                if (up > due && !out.includes(text)) out.push(text);
+            }
+
+            return out;
+        },
+
+        /** The customer's money, typed on the on-screen keypad: digits, "00", ".", "back" or "clear". */
+        keypad(key) {
+            const row = this.cashRow;
+            if (!row) return;
+            const digits = /^\d+$/.test(key);
+            let s = (this.pay.fresh && (digits || key === '.')) ? '' : String(row.amount ?? '');
+            if (key === 'clear') s = '';
+            else if (key === 'back') s = s.slice(0, -1);
+            else if (key === '.') {
+                if (this.cfg.decimals === 0 || s.includes('.')) return;
+                s = (s || '0') + '.';
+            } else if (digits) {
+                const [whole, fraction] = s.split('.');
+                if (fraction !== undefined && fraction.length + key.length > 2) return;   // paisa: two decimals at most
+                if (fraction === undefined && (whole + key).replace(/^0+/, '').length > 9) return;
+                s = (s === '0' ? '' : s) + key;
+                if (/^0+$/.test(s)) s = '0';
+            } else {
+                return;
+            }
+            row.amount = s;
+            this.pay.fresh = false;
+        },
+
+        /** A note handed over: added to what was already counted (the first note replaces the amount filled in for the cashier). */
+        addNote(value) {
+            const row = this.cashRow;
+            if (!row) return;
+            const base = this.pay.fresh ? 0n : parse(row.amount, 2);
+            row.amount = format(base + parse(value, 2), 2);
+            this.pay.fresh = false;
+        },
+
+        /** One of the suggested round amounts (or the exact cash due). */
+        setReceived(amount) {
+            const row = this.cashRow;
+            if (!row) return;
+            row.amount = amount;
+            this.pay.fresh = false;
+        },
+
+        exactCash() {
+            if (this.cashRow) this.fillExact(this.cashRow);
         },
 
         get paid() {

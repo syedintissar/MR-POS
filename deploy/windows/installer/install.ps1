@@ -6,9 +6,11 @@
   New laptop : installs the Visual C++ runtime, Apache + PHP (C:\xampp), MariaDB 11.4 as a Windows service
                (C:\mariadb-11.4, port 3308, this PC only), the program (C:\MR-POS), makes the database and its
                accounts with random passwords, writes .env, creates the tables, asks for the first administrator,
-               registers the automatic backups and puts the MR-POS icon on the Desktop.
+               asks for the shop (its name, logo and theme colour, taken from the logo), registers the automatic
+               backups and puts the MR-POS icon on the Desktop. Nothing in it belongs to one shop.
   Update     : (C:\MR-POS\.env already exists) backs up the data first, replaces the program files (never .env or
-               storage), applies the database changes. Passwords, settings and data stay as they are.
+               storage), applies the database changes. Passwords, settings, the shop's name, logo and colour, and data
+               stay as they are.
 
   A log is written to C:\Users\Public\Documents\MR-POS-install-log.txt
   The switches below exist for testing in a scratch folder; a normal install uses none of them.
@@ -22,6 +24,7 @@ param(
     [string]$ServiceName = 'MariaDB114',
     [string]$BackupRoot = 'auto',
     [string]$AdminName, [string]$AdminUser, [string]$AdminPassword,
+    [string]$ShopName, [string]$LogoPath, [string]$ThemeColor,      # the shop without the window (ThemeColor: #rrggbb or auto)
     [switch]$NoService, [switch]$NoScheduler, [switch]$NoShortcut, [switch]$NoLaunch, [switch]$Unattended, [switch]$SkipAdminCheck
 )
 
@@ -103,7 +106,7 @@ $Update = Test-Path "$AppDir\.env"
 Say $(if ($Update) { "MR-POS is already installed in $AppDir. This is an UPDATE: your data, settings and passwords stay." } else { 'New installation.' }) Yellow
 
 # ---- 1. Microsoft Visual C++ runtime (PHP, Apache and MariaDB need it) ----
-Title '1/8 Visual C++ runtime'
+Title '1/9 Visual C++ runtime'
 $vc = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64' -ErrorAction SilentlyContinue
 if ($vc -and $vc.Installed -eq 1 -and $vc.Major -eq 14 -and $vc.Minor -ge 40) {
     Say "Already installed ($($vc.Version))."
@@ -116,7 +119,7 @@ if ($vc -and $vc.Installed -eq 1 -and $vc.Major -eq 14 -and $vc.Minor -ge 40) {
 }
 
 # ---- 2. PHP and Apache (C:\xampp) ----
-Title '2/8 PHP and Apache'
+Title '2/9 PHP and Apache'
 if (Test-Path $PhpExe) {
     $ver = (Text { & $PhpExe -r 'echo PHP_VERSION_ID;' }).Trim()
     if ($ver -notmatch '^\d+$' -or [int]$ver -lt 80300) {
@@ -135,7 +138,7 @@ if ($missing) { Fail "PHP is missing these parts: $($missing -join ', '). Output
 Say 'PHP is ready.'
 
 # ---- 3. MariaDB 11.4 ----
-Title '3/8 Database (MariaDB 11.4)'
+Title '3/9 Database (MariaDB 11.4)'
 $Mariadbd = "$MariaDir\bin\mariadbd.exe"
 $Ini = "$MariaDir\my.ini"
 $PwFile = "$MariaDir\.root-pw.txt"
@@ -170,7 +173,7 @@ if (-not (Listening $DbPort)) {
 Say "The database is running on port $DbPort (this PC only)."
 
 # ---- 4. The program ----
-Title '4/8 The program'
+Title '4/9 The program'
 if ($Update) {
     Set-Location $AppDir
     Get-CimInstance Win32_Process -Filter "Name='httpd.exe'" | Where-Object { $_.CommandLine -like "*$AppDir\storage\app\apache*" } |
@@ -188,7 +191,7 @@ Allow-Users "$AppDir\bootstrap\cache"
 Set-Location $AppDir
 
 # ---- 5. Database accounts and the settings file (.env), new installs only ----
-Title '5/8 Settings'
+Title '5/9 Settings'
 if ($Update) {
     Say 'Kept your .env and passwords.'
 } else {
@@ -233,7 +236,7 @@ if ($Update) {
 }
 
 # ---- 6. Tables and the first administrator ----
-Title '6/8 Tables and administrator'
+Title '6/9 Tables and administrator'
 & $PhpExe artisan optimize:clear 2>&1 | Out-Null
 $global:LASTEXITCODE = 0
 if ($Update) {
@@ -257,13 +260,34 @@ Run 'Preparing the screens' { & $PhpExe artisan view:cache }
 New-Item -ItemType Directory -Force -Path "$AppDir\storage\app" | Out-Null
 Set-Content -Path "$AppDir\storage\app\.launcher-installed" -Value (Get-Date -Format s)
 
-# ---- 7. Automatic backups and the desktop icon ----
-Title '7/8 Automatic backups and the MR-POS icon'
+# ---- 7. The shop: name, logo and theme colour (nothing is built in for one shop) ----
+Title '7/9 Your shop: name, logo and colour'
+$brandScript = "$AppDir\deploy\windows\shop-branding.ps1"
+try {
+    if ($ShopName -or $LogoPath -or $ThemeColor) {
+        & $brandScript -AppDir $AppDir -PhpExe $PhpExe -ShopName $ShopName -LogoPath $LogoPath -ThemeColor $ThemeColor -Unattended
+        if ($LASTEXITCODE -ne 0) { Say 'The shop details were not saved (see above). Set them in MR-POS: Settings -> Shop.' Yellow }
+    } elseif ($Update) {
+        Say 'Kept your shop name, logo and colour. (To change them: Settings -> Shop, or run deploy\windows\shop-branding.ps1.)'
+    } elseif ($Unattended) {
+        Say 'Not asked (unattended install). Set them in MR-POS: Settings -> Shop.' Yellow
+    } else {
+        Say 'A window opens: type the shop name, choose the logo, and pick the colour (the colours of the logo are offered).' Yellow
+        & $brandScript -AppDir $AppDir -PhpExe $PhpExe
+        if ($LASTEXITCODE -eq 0) { Say 'Saved.' } else { Say 'Skipped. Set them later in MR-POS: Settings -> Shop.' Yellow }
+    }
+} catch {
+    Say "The shop details were not saved ($($_.Exception.Message)). Set them in MR-POS: Settings -> Shop." Yellow
+}
+$global:LASTEXITCODE = 0
+
+# ---- 8. Automatic backups and the desktop icon ----
+Title '8/9 Automatic backups and the MR-POS icon'
 if (-not $NoScheduler) { & "$AppDir\deploy\windows\install-scheduler.ps1" -ProjectPath $AppDir -PhpPath $PhpExe -RunAsSystem }
 if (-not $NoShortcut) { & "$AppDir\deploy\windows\create-desktop-shortcut.ps1" -AllUsers }
 
-# ---- 8. Final check ----
-Title '8/8 Final check'
+# ---- 9. Final check ----
+Title '9/9 Final check'
 $ErrorActionPreference = 'Continue'
 & $PhpExe artisan pos:doctor
 $doctorOk = ($LASTEXITCODE -eq 0)

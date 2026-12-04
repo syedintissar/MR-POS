@@ -3,6 +3,8 @@
 namespace Tests\Feature\Inventory;
 
 use App\Models\Product;
+use App\Services\SettingsService;
+use App\Support\LabelSizes;
 use Tests\Concerns\ActsAsRoles;
 use Tests\Concerns\MakesStock;
 use Tests\Concerns\RefreshesSeededDatabase;
@@ -75,12 +77,66 @@ class LabelTest extends TestCase
     public function test_every_size_renders_and_the_a4_sheet_is_a_grid(): void
     {
         $this->as('Manager');
+        $p = Product::factory()->create(['sku' => 'P-000123']);
+
+        foreach (array_keys(LabelSizes::SIZES) as $size) {
+            $html = $this->get('/inventory/labels/print?'.http_build_query(['items' => [$p->id => 2], 'size' => $size]))->assertOk()->assertSee('@page', false)->getContent();
+            $this->assertSame(2, substr_count($html, '<div class="label">'), "two labels on {$size}");
+            $this->assertStringNotContainsString('Skipped', $html, "a normal SKU fits {$size}");
+        }
+        $this->get('/inventory/labels/print?'.http_build_query(['items' => [$p->id => 2], 'size' => 'a4-3x8']))->assertSee('size: A4', false)->assertSee('grid-template-columns: repeat(3, 70mm)', false);
+        $this->get('/inventory/labels/print?'.http_build_query(['items' => [$p->id => 2], 'size' => '50x30']))->assertSee('size: 50mm 30mm', false);
+    }
+
+    public function test_an_a4_sheet_starts_a_new_page_when_it_is_full(): void
+    {
+        $this->as('Manager');
         $p = Product::factory()->create();
 
-        foreach (['50x30', '38x25', 'a4-3x8'] as $size) {
-            $this->get('/inventory/labels/print?'.http_build_query(['items' => [$p->id => 2], 'size' => $size]))->assertOk()->assertSee('@page', false);
-        }
-        $this->get('/inventory/labels/print?'.http_build_query(['items' => [$p->id => 2], 'size' => 'a4-3x8']))->assertSee('size: A4', false);
+        $html = $this->get('/inventory/labels/print?'.http_build_query(['items' => [$p->id => 30], 'size' => 'a4-3x8']))->assertOk()->getContent();
+        $this->assertSame(2, substr_count($html, '<div class="page">'), '24 labels fill the first sheet, 6 go on the second');
+    }
+
+    public function test_the_shop_name_and_product_name_are_printed_and_can_be_left_off(): void
+    {
+        $this->as('Manager');
+        app(SettingsService::class)->set('shop.name', 'Star Computers');
+        $p = Product::factory()->create(['name' => 'HP 85A Toner Cartridge']);
+        $url = fn (array $extra) => '/inventory/labels/print?'.http_build_query(['items' => [$p->id => 1], 'size' => '50x30'] + $extra);
+
+        $this->get($url([]))->assertOk()->assertSee('<div class="shop">Star Computers</div>', false)->assertSee('<div class="name">HP 85A Toner Cartridge</div>', false);
+
+        $this->get($url(['shop_name' => 'STAR']))->assertSee('<div class="shop">STAR</div>', false);
+        $this->get($url(['show_shop_name' => 0, 'show_product_name' => 0]))->assertOk()
+            ->assertDontSee('<div class="shop">', false)->assertDontSee('<div class="name">', false)->assertSee('<svg', false);
+    }
+
+    public function test_the_saved_label_settings_are_the_defaults(): void
+    {
+        $this->as('Manager');
+        $settings = app(SettingsService::class);
+        $settings->set('labels.shop_name', 'MR');
+        $settings->set('labels.show_product_name', false);
+        $settings->set('labels.show_price', true);
+        $settings->set('labels.default_size', '38x25');
+        $p = Product::factory()->create(['name' => 'Ink bottle', 'sale_price' => '450.00']);
+
+        $this->get('/inventory/labels')->assertOk()->assertSee('value="MR"', false)->assertSee('<option value="38x25" selected', false);
+
+        $this->get('/inventory/labels/print?'.http_build_query(['items' => [$p->id => 1], 'size' => '38x25']))->assertOk()
+            ->assertSee('<div class="shop">MR</div>', false)->assertDontSee('<div class="name">', false)->assertSee('Rs. 450');
+    }
+
+    public function test_a_code_too_long_for_the_label_is_listed_instead_of_squeezed(): void
+    {
+        $this->as('Manager');
+        $long = Product::factory()->create(['name' => 'Long code', 'sku' => 'LONG-CODE-ABCD']);   // Code 128: 189 modules + quiet zones = 53 mm at 0.254 mm
+
+        $html = $this->get('/inventory/labels/print?'.http_build_query(['items' => [$long->id => 1], 'size' => '38x25']))->assertOk()->getContent();
+        $this->assertSame(0, substr_count($html, '<div class="label">'));
+        $this->assertStringContainsString('choose a wider label', $html);
+
+        $this->get('/inventory/labels/print?'.http_build_query(['items' => [$long->id => 1], 'size' => 'a4-3x8']))->assertOk()->assertSee('<div class="label">', false);
     }
 
     public function test_bad_requests_are_refused(): void

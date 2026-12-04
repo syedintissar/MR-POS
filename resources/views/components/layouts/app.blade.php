@@ -3,9 +3,9 @@
     $settings = app(\App\Services\SettingsService::class);
     $shop = $settings->string('shop.name') ?: config('app.name');
     $user = auth()->user();
-    $hasLogo = $settings->string('shop.logo_path') !== '';
-    // the owner's uploaded logo (Settings > Shop) wins; otherwise the built-in MR mark
-    $logoUrl = $hasLogo ? route('branding.logo') : asset('brand/mr-logo.svg');
+    $branding = app(\App\Services\BrandingService::class);
+    // the shop's uploaded logo (Settings > Shop), otherwise a badge with its initials in its theme colour
+    $logoUrl = $branding->logoUrl();
 
     // Critical backup problems show as a red dot next to "Backups" (cached for a minute to keep pages fast).
     $backupAlert = false;
@@ -72,9 +72,9 @@
     <meta name="color-scheme" content="light">
     <meta name="theme-color" content="#ffffff">
     <title>{{ $title }} · {{ $shop }}</title>
-    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
-    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="icon" href="{{ $logoUrl }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style id="theme-color">{!! \App\Support\ThemeColor::css($branding->color()) !!}</style>{{-- only hex colours: see ThemeColor::css() --}}
 </head>
 <body x-data="{ menu: false }">
 <div class="flex min-h-screen">

@@ -50,7 +50,7 @@ if ($RunAsSystem) {
 
 Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
 Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $triggers -Settings $settings -Principal $principal `
-    -Description 'Mr Printer & Tuner POS: backups, retries and audit checks (runs php artisan schedule:run every minute).' | Out-Null
+    -Description 'MR-POS: backups, retries and audit checks (runs php artisan schedule:run every minute).' | Out-Null
 
 $mode = if ($RunAsSystem) { 'runs at startup, logged in or not' } else { 'runs while you are logged in' }
 Write-Host "Task '$TaskName' registered ($mode)."

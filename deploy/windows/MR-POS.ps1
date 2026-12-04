@@ -28,7 +28,7 @@ function Step($title, [scriptblock]$do) {
 
 Set-Location $Root
 $Host.UI.RawUI.WindowTitle = 'MR-POS server - close this window to stop'
-Say '=== Mr Printer & Tuner POS ===' Green
+Say '=== MR-POS ===' Green
 
 foreach ($need in @($Php, $Httpd)) { if (-not (Test-Path $need)) { Fail "Not found: $need. Install XAMPP first (docs\INSTALLATION.md)." } }
 

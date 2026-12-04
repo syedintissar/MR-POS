@@ -31,6 +31,6 @@ $sh.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe
 $sh.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'MR-POS.ps1')`""
 $sh.WorkingDirectory = $Root
 $sh.IconLocation = $IcoPath
-$sh.Description = 'Start Mr Printer & Tuner POS (stops when you close the window)'
+$sh.Description = 'Start MR-POS (stops when you close the window)'
 $sh.Save()
 Write-Host "Done. The MR-POS icon is on your Desktop: $desktop\MR-POS.lnk"

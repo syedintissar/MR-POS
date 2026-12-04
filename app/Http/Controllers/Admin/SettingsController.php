@@ -9,14 +9,16 @@ use App\Http\Middleware\IpAllowList;
 use App\Models\DocumentSequence;
 use App\Models\PaymentMethod;
 use App\Services\AuditLogger;
+use App\Services\BrandingService;
 use App\Services\SettingsService;
 use App\Support\SettingsCatalogue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class SettingsController extends Controller
@@ -30,12 +32,13 @@ class SettingsController extends Controller
         'payment_methods' => 'Payment methods',
         'inventory' => 'Inventory',
         'printing' => 'Printing',
+        'labels' => 'Barcode labels',
         'receipt' => 'Receipt text',
         'security' => 'Security',
         'numbering' => 'Document numbers',
     ];
 
-    public function __construct(private readonly SettingsService $settings, private readonly AuditLogger $audit) {}
+    public function __construct(private readonly SettingsService $settings, private readonly AuditLogger $audit, private readonly BrandingService $branding) {}
 
     public function index(string $group = 'shop'): View
     {
@@ -51,7 +54,8 @@ class SettingsController extends Controller
             'sequences' => $group === 'numbering' ? DocumentSequence::query()->orderBy('id')->get() : collect(),
             'methods' => $group === 'payment_methods' ? PaymentMethod::query()->withCount('supplierPayments')->orderBy('sort_order')->orderBy('name')->get() : collect(),
             'kinds' => array_diff_key(PaymentMethod::KINDS, ['customer_credit' => 1]),
-            'hasLogo' => $this->settings->string('shop.logo_path') !== '',
+            'hasLogo' => $this->branding->logoPath() !== null,
+            'logoColors' => $group === 'shop' ? $this->branding->suggestColors() : [],
         ]);
     }
 
@@ -66,6 +70,7 @@ class SettingsController extends Controller
         if ($group === 'shop') {
             $rules['logo'] = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:1024'];
             $rules['remove_logo'] = ['nullable', 'boolean'];
+            $rules['theme_from_logo'] = ['nullable', 'boolean'];
         }
 
         $validated = $request->validate($rules);
@@ -82,12 +87,26 @@ class SettingsController extends Controller
         $values = [];
         foreach ($defs as $key => $def) {
             $field = str_replace('.', '_', $key);
+            if ($def['type'] === 'color' && ($validated[$field] ?? null) === null) {
+                continue;   // no colour sent: keep the one there is
+            }
             $values[$key] = $def['type'] === 'bool' ? $request->boolean($field) : ($validated[$field] ?? null);
         }
 
         if ($group === 'shop') {
             if ($request->hasFile('logo')) {
-                $values['shop.logo_path'] = $this->storeLogo($request->file('logo')->getRealPath());
+                try {
+                    $values['shop.logo_path'] = $this->branding->storeLogo($request->file('logo')->getRealPath());
+                } catch (InvalidArgumentException $e) {
+                    throw ValidationException::withMessages(['logo' => $e->getMessage()]);
+                }
+                // "take the theme colour from this logo": its main colour replaces the one chosen above
+                if ($request->boolean('theme_from_logo')) {
+                    $stored = rtrim((string) config('mrpos.files_path'), '\/').DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $values['shop.logo_path']);
+                    if ($fromLogo = $this->branding->suggestColors($stored)[0] ?? null) {
+                        $values['theme.color'] = $fromLogo;
+                    }
+                }
             } elseif ($request->boolean('remove_logo')) {
                 $values['shop.logo_path'] = '';
             }
@@ -135,43 +154,16 @@ class SettingsController extends Controller
     /** The logo is public on purpose: it appears on the login page and on printed receipts. */
     public function logo(): BinaryFileResponse
     {
-        $rel = $this->settings->string('shop.logo_path');
-        $path = $rel === '' ? null : rtrim((string) config('mrpos.files_path'), '\/').DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $rel);
-        abort_unless($path && is_file($path), 404);
+        $path = $this->branding->logoPath();
+        abort_unless($path !== null, 404);
+        $type = strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'svg' ? 'image/svg+xml' : 'image/png';   // uploads are always re-encoded to PNG
 
-        return response()->file($path, ['Cache-Control' => 'public, max-age=3600', 'Content-Type' => 'image/png']);
+        return response()->file($path, ['Cache-Control' => 'public, max-age=3600', 'Content-Type' => $type]);
     }
 
-    /** Re-encode the upload with GD (drops any hidden payload) and cap its size. */
-    private function storeLogo(string $tmpPath): string
+    /** For a shop without a logo: a round badge with its initials in its theme colour (login page, menu, browser tab). Public like the logo. */
+    public function mark(): Response
     {
-        $img = @imagecreatefromstring((string) file_get_contents($tmpPath));
-        if ($img === false) {
-            throw ValidationException::withMessages(['logo' => 'That file could not be read as an image.']);
-        }
-
-        $w = imagesx($img);
-        $maxW = 600;
-        if ($w > $maxW) {
-            $scaled = imagescale($img, $maxW);
-            if ($scaled !== false) {
-                $img = $scaled;
-            }
-        }
-        imagesavealpha($img, true);
-
-        $dir = rtrim((string) config('mrpos.files_path'), '\/').DIRECTORY_SEPARATOR.'branding';
-        File::ensureDirectoryExists($dir);
-        $file = 'logo-'.substr(sha1((string) microtime(true)), 0, 8).'.png';
-        imagepng($img, $dir.DIRECTORY_SEPARATOR.$file);
-
-        // Remove older logo versions.
-        foreach (File::glob($dir.DIRECTORY_SEPARATOR.'logo-*.png') as $old) {
-            if (basename($old) !== $file) {
-                @unlink($old);
-            }
-        }
-
-        return 'branding/'.$file;
+        return response($this->branding->markSvg(), 200, ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'public, max-age=3600']);
     }
 }

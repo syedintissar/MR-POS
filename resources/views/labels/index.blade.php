@@ -12,11 +12,25 @@
         </form>
 
         <form method="GET" action="{{ route('labels.print') }}" target="_blank" class="space-y-4" x-data>
-            <div class="card card-body grid gap-4 sm:grid-cols-3">
-                <div><label class="label" for="size">Label size</label>
-                    <select id="size" name="size" class="input">@foreach($sizes as $k => $s)<option value="{{ $k }}">{{ $s['label'] }}</option>@endforeach</select></div>
-                <div class="flex items-end"><x-form.checkbox name="show_price" label="Print the price on the label" :checked="false" /></div>
-                <div class="flex items-end justify-end gap-2">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Label settings</h2>
+                    @can('settings.view')<a href="{{ route('settings.index', 'labels') }}" class="text-sm">Change the defaults in Settings</a>@endcan
+                </div>
+                <div class="card-body grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div><label class="label" for="size">Label size</label>
+                        <select id="size" name="size" class="input">@foreach($sizes as $k => $label)<option value="{{ $k }}" @selected($defaults['size'] === $k)>{{ $label }}</option>@endforeach</select></div>
+                    <div class="space-y-1.5">
+                        <span class="label">Print on each label</span>
+                        <x-form.checkbox name="show_shop_name" label="Shop name" :checked="$defaults['show_shop_name']" />
+                        <x-form.checkbox name="show_product_name" label="Product name" :checked="$defaults['show_product_name']" />
+                        <x-form.checkbox name="show_price" label="Price" :checked="$defaults['show_price']" />
+                    </div>
+                    <div><label class="label" for="shop_name">Shop name on the label</label>
+                        <input id="shop_name" name="shop_name" value="{{ $defaults['shop_name'] }}" maxlength="40" class="input">
+                        <p class="help">A short name fits small labels better.</p></div>
+                </div>
+                <div class="card-body flex flex-wrap justify-end gap-2 border-t border-slate-200">
                     <button type="button" class="btn btn-secondary" data-no-loading
                             @click="document.querySelectorAll('[data-stock]').forEach(i => i.value = Math.max(0, Math.round(parseFloat(i.dataset.stock) || 0)))">Fill with stock on hand</button>
                     <button type="button" class="btn btn-secondary" data-no-loading @click="document.querySelectorAll('[data-stock]').forEach(i => i.value = 0)">Clear</button>
@@ -42,7 +56,10 @@
                     </tbody>
                 </table>
             </div>
-            <p class="help">Labels use the product's barcode, or its SKU when it has none (Code 128, readable by any scanner). Only the products listed above are included; search again to add others. The label page opens in a new tab and prints from there.</p>
+            <p class="help">Labels use the product's barcode, or its SKU when it has none. A maker's EAN-13, UPC-A or EAN-8 number is printed as that GS1 barcode; any other code as Code 128 (ISO/IEC 15417). Every scanner reads both.
+                Barcodes are printed at their standard size, never stretched: the narrowest bar is at least 0.25 mm (EAN/UPC 0.264 mm, 80%), with the blank space (quiet zone) scanners need on both sides and bars at least 6.35 mm tall.
+                A code too long for the chosen label is listed on the print page instead of being squeezed; choose a wider label for it.
+                Only the products listed above are included; search again to add others. The label page opens in a new tab and prints from there.</p>
         </form>
     </div>
 </x-layouts.app>

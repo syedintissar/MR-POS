@@ -98,7 +98,9 @@ Copy-Item (Join-Path $PSScriptRoot 'install.ps1') $Out
 MR-POS installer, built $(Get-Date -Format 'yyyy-MM-dd HH:mm') from commit $commit ($branch).
 
 Install or update: double-click INSTALL-MR-POS.cmd and answer Yes.
-New laptop: you type the first administrator's name, login name and password once. Everything else is automatic.
+New laptop: you type the first administrator's name, login name and password once, then the shop's name and logo
+(a window opens; the theme colour is taken from the logo, or pick your own). Everything else is automatic.
+The installer is the same for every shop: no shop's name, logo or colour is built in.
 Update: the installer backs up the data first, then replaces the program. Your data, settings and passwords stay.
 "@ | Set-Content (Join-Path $Out 'README.txt')
 

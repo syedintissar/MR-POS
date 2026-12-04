@@ -8,7 +8,8 @@
                 <div>
                     <div class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Sale completed</div>
                     <div class="text-lg font-semibold text-emerald-900"><span x-text="done.invoice_no"></span> · <span x-text="cfg.currency + ' ' + money(done.total)"></span></div>
-                    <div class="text-2xl font-bold text-emerald-800" x-show="parseFloat(done.change) > 0">Change to give: <span x-text="cfg.currency + ' ' + money(done.change)"></span></div>
+                    <div class="text-sm text-emerald-800" x-show="done.tendered && parseFloat(done.change) > 0">Cash received: <strong x-text="cfg.currency + ' ' + money(done.tendered)"></strong></div>
+                    <div class="text-2xl font-bold text-emerald-800" x-show="parseFloat(done.change) > 0">Change to return: <span x-text="cfg.currency + ' ' + money(done.change)"></span></div>
                     <div class="text-sm text-emerald-800" x-show="done.customer">Sold to <strong x-text="done.customer"></strong></div>
                     <div class="text-xl font-bold text-amber-700" x-show="parseFloat(done.due || 0) > 0">Left on account: <span x-text="cfg.currency + ' ' + money(done.due)"></span></div>
                     <div class="text-xs text-emerald-700" x-show="done.replayed">This sale had already been recorded; no second sale was made.</div>
@@ -191,8 +192,8 @@
         </div>
 
         {{-- ===================================================== payment --}}
-        <div x-show="pay.open" x-cloak class="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4">
-            <div class="w-full max-w-lg rounded-lg bg-white p-5 shadow-xl" role="dialog" aria-modal="true" aria-label="Payment">
+        <div x-show="pay.open" x-cloak class="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 sm:items-center">
+            <div class="w-full max-w-2xl rounded-lg bg-white p-5 shadow-xl" role="dialog" aria-modal="true" aria-label="Payment">
                 <div class="flex items-baseline justify-between">
                     <h3 class="text-lg font-semibold text-slate-900">Payment</h3>
                     <div class="text-2xl font-bold" x-text="cfg.currency + ' ' + money(total)"></div>
@@ -201,7 +202,9 @@
                     <template x-for="(row, i) in pay.rows" :key="i">
                         <div class="grid grid-cols-12 items-center gap-1.5">
                             <select x-model.number="row.method" class="input col-span-4 h-10" aria-label="Payment method"><template x-for="m in availableMethods" :key="m.id"><option :value="m.id" x-text="m.name"></option></template></select>
-                            <input type="text" inputmode="decimal" x-model="row.amount" @keydown.enter.prevent="complete()" class="input col-span-4 h-10 text-right text-lg" aria-label="Amount" :id="'pay-amount-' + i">
+                            <input type="text" inputmode="decimal" x-model="row.amount" @input="pay.fresh = false" @focus="$event.target.select()" @keydown.enter.prevent="complete()"
+                                   :placeholder="method(row.method)?.kind === 'cash' ? 'Cash received' : 'Amount'" :aria-label="method(row.method)?.kind === 'cash' ? 'Cash received from the customer' : 'Amount'"
+                                   class="input col-span-4 h-10 text-right text-lg" :id="'pay-amount-' + i">
                             <button type="button" class="btn btn-secondary btn-sm col-span-2 h-10" data-no-loading @click="fillExact(row)">Exact</button>
                             <button type="button" class="col-span-2 h-10 text-sm text-red-600" data-no-loading x-show="pay.rows.length > 1" @click="removePayRow(i)">remove</button>
                             <input type="text" x-show="method(row.method)?.ref" x-model="row.reference" placeholder="Reference / transaction no." class="input col-span-12 h-9 text-sm">
@@ -210,10 +213,42 @@
                     <button type="button" class="text-sm" data-no-loading @click="addPayRow()">+ Add another payment method</button>
                 </div>
 
-                <div class="mt-4 grid grid-cols-2 gap-2 rounded-md bg-slate-50 p-3 text-sm">
-                    <div>Paid <div class="text-lg font-semibold" x-text="money(paid)"></div></div>
-                    <div class="text-right"><span x-show="parseFloat(change) > 0">Change to give</span><span x-show="parseFloat(change) <= 0 && parseFloat(remaining) > 0" x-text="customer && customer.allow_credit ? 'Left on account' : 'Still to pay'"></span>
-                        <div class="text-2xl font-bold" :class="parseFloat(change) > 0 ? 'text-emerald-700' : 'text-amber-700'" x-text="parseFloat(change) > 0 ? money(change) : (parseFloat(remaining) > 0 ? money(remaining) : '0.00')"></div></div>
+                {{-- cash calculator: what the customer handed over, and the change to return --}}
+                <template x-if="cashRow">
+                    <div class="mt-3 grid gap-3 rounded-md border border-slate-200 p-3 sm:grid-cols-5" id="pos-cash-calc">
+                        <div class="space-y-2 sm:col-span-3">
+                            <div class="flex items-baseline justify-between gap-2">
+                                <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Cash received from customer</span>
+                                <span class="text-xs text-slate-500" x-show="cashDue !== total">cash part <strong x-text="money(cashDue)"></strong></span>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" class="btn btn-secondary btn-sm" data-no-loading @click="exactCash()">Exact</button>
+                                <template x-for="s in cashSuggestions" :key="s">
+                                    <button type="button" class="btn btn-secondary btn-sm" data-no-loading @click="setReceived(s)" x-text="money(s)"></button>
+                                </template>
+                            </div>
+                            <div class="text-xs text-slate-500">Notes handed over (each press adds)</div>
+                            <div class="grid grid-cols-4 gap-1.5">
+                                <template x-for="n in ['5000', '1000', '500', '100', '50', '20', '10']" :key="n">
+                                    <button type="button" class="h-9 rounded border border-emerald-300 bg-emerald-50 text-sm font-semibold text-emerald-800 hover:bg-emerald-100" data-no-loading @click="addNote(n)" x-text="'+' + n.replace(/\B(?=(\d{3})+(?!\d))/g, ',')"></button>
+                                </template>
+                                <button type="button" class="h-9 rounded border border-slate-300 bg-white text-sm text-slate-700 hover:bg-slate-50" data-no-loading @click="keypad('clear')">Clear</button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5 sm:col-span-2" role="group" aria-label="Keypad for the cash received">
+                            <template x-for="k in ['7', '8', '9', '4', '5', '6', '1', '2', '3', '00', '0', '.']" :key="k">
+                                <button type="button" class="h-10 rounded border border-slate-300 bg-white text-lg font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-40" data-no-loading
+                                        :disabled="k === '.' && cfg.decimals === 0" @click="keypad(k)" x-text="k"></button>
+                            </template>
+                            <button type="button" class="col-span-3 h-10 rounded border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50" data-no-loading @click="keypad('back')" aria-label="Delete the last digit">⌫ Back</button>
+                        </div>
+                    </div>
+                </template>
+
+                <div class="mt-3 grid grid-cols-2 gap-2 rounded-md bg-slate-50 p-3 text-sm">
+                    <div><span x-text="cashRow ? 'Received' : 'Paid'"></span> <div class="text-lg font-semibold" x-text="money(paid)"></div></div>
+                    <div class="text-right"><span x-show="parseFloat(change) > 0">Change to return</span><span x-show="parseFloat(change) <= 0 && parseFloat(remaining) > 0" x-text="customer && customer.allow_credit ? 'Left on account' : 'Still to pay'"></span>
+                        <div class="text-3xl font-bold" :class="parseFloat(change) > 0 ? 'text-emerald-700' : 'text-amber-700'" x-text="parseFloat(change) > 0 ? money(change) : (parseFloat(remaining) > 0 ? money(remaining) : '0.00')"></div></div>
                 </div>
 
                 <template x-if="customer">

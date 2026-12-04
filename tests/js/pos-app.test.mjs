@@ -172,6 +172,99 @@ test('split payments: the remainder goes to the next line, and only cash can be 
     assert.equal(t.pay.rows[0].amount, '100.00');
 });
 
+test('cash calculator: notes handed over add up, and the change to return follows', () => {
+    const t = till();
+    t.add(product(1, { price: '3450.00' }));
+    t.openPayment();
+    assert.equal(t.cashRow, t.pay.rows[0]);
+    assert.equal(t.cashDue, '3450.00');
+
+    t.addNote('1000');   // the first note replaces the exact amount filled in for the cashier
+    assert.equal(t.pay.rows[0].amount, '1000.00');
+    assert.match(t.payProblem, /still missing/);
+
+    t.addNote('1000'); t.addNote('1000'); t.addNote('500');
+    assert.equal(t.pay.rows[0].amount, '3500.00');
+    assert.equal(t.change, '50.00');
+    assert.equal(t.payProblem, '');
+
+    t.addNote('5000');
+    assert.equal(t.change, '5050.00');
+    t.keypad('clear');
+    assert.equal(t.pay.rows[0].amount, '');
+    t.exactCash();
+    assert.equal(t.pay.rows[0].amount, '3450.00');
+    assert.equal(t.change, '0.00');
+});
+
+test('cash calculator: suggested amounts round the bill up to the next note', () => {
+    const t = till();
+    t.add(product(1, { price: '3450.00' }));
+    t.openPayment();
+    assert.deepEqual(t.cashSuggestions, ['3500.00', '4000.00', '5000.00']);
+
+    t.setReceived('5000.00');
+    assert.equal(t.change, '1550.00');
+    t.addNote('100');   // a suggestion is real money counted: a further note adds to it
+    assert.equal(t.pay.rows[0].amount, '5100.00');
+
+    const exact = till();
+    exact.add(product(1, { price: '5000.00' }));
+    exact.openPayment();
+    assert.deepEqual(exact.cashSuggestions, [], 'nothing rounds up from an amount that is already a round 5000');
+});
+
+test('cash calculator: the keypad starts a new number, then types digits, paisa and corrections', () => {
+    const t = till();
+    t.add(product(1, { price: '1250.00' }));
+    t.openPayment();
+
+    t.keypad('2');   // replaces the 1250.00 filled in
+    assert.equal(t.pay.rows[0].amount, '2');
+    t.keypad('0'); t.keypad('00');
+    assert.equal(t.pay.rows[0].amount, '2000');
+    assert.equal(t.change, '750.00');
+
+    t.keypad('back');
+    assert.equal(t.pay.rows[0].amount, '200');
+    t.keypad('.'); t.keypad('5'); t.keypad('0'); t.keypad('9');   // a third decimal is ignored
+    assert.equal(t.pay.rows[0].amount, '200.50');
+    t.keypad('.');
+    assert.equal(t.pay.rows[0].amount, '200.50', 'one decimal point only');
+
+    t.keypad('clear'); t.keypad('0'); t.keypad('0');
+    assert.equal(t.pay.rows[0].amount, '0', 'leading zeros do not pile up');
+
+    t.fillExact(t.pay.rows[0]);
+    t.keypad('back');   // a correction edits the amount instead of starting again
+    assert.equal(t.pay.rows[0].amount, '1250.0');
+
+    const rupees = till({ decimals: 0 });
+    rupees.add(product(1));
+    rupees.openPayment();
+    rupees.keypad('5'); rupees.keypad('.');
+    assert.equal(rupees.pay.rows[0].amount, '5', 'no paisa when the shop shows whole rupees');
+});
+
+test('cash calculator: with a card part it works on the cash part only, and without cash it is not offered', () => {
+    const t = till();
+    t.add(product(1, { price: '3000.00' }));
+    t.openPayment();
+    t.pay.rows[0].amount = '1000';
+    t.addPayRow();   // card pays the remaining 2000
+    t.pay.rows[0].amount = '';
+    t.pay.fresh = false;
+    assert.equal(t.cashDue, '1000.00');
+    t.addNote('500'); t.addNote('1000');
+    assert.equal(t.change, '500.00');
+    assert.equal(t.payProblem, '');
+
+    t.pay.rows[0].method = 2;   // both lines by card now
+    assert.equal(t.cashRow, null);
+    t.addNote('500'); t.keypad('9');
+    assert.equal(t.pay.rows[0].amount, '1500.00', 'the calculator changes nothing when no line is cash');
+});
+
 test('a free sale needs no payment', () => {
     const t = till();
     t.add(product(1, { price: '0.00' }));

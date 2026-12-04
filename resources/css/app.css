@@ -9,8 +9,9 @@
     /* System fonts only: the shop PC may be offline, so nothing is loaded from the internet. */
     --font-sans: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
 
-    /* The brand: the red of the "R" and the charcoal of the "M" (public/brand/mr-logo.svg). Red is for the main action,
-       the active menu item, focus rings and links; errors and danger keep their own red and wording. */
+    /* The brand colour: the main action, the active menu item, focus rings and links; errors and danger keep their own red
+       and wording. These are only the fallback: every page sets the shop's own theme colour (Settings -> Shop, chosen from
+       its logo) over them with a small <style> written by App\Support\ThemeColor::css(), so no rebuild is needed per shop. */
     --color-brand-50: #fff1f1;
     --color-brand-100: #ffe0e0;
     --color-brand-200: #ffc7c8;
@@ -37,7 +38,7 @@
 
     --shadow-soft: 0 1px 2px rgb(16 16 20 / 0.04), 0 4px 14px -4px rgb(16 16 20 / 0.08);
     --shadow-lift: 0 2px 4px rgb(16 16 20 / 0.05), 0 12px 28px -8px rgb(16 16 20 / 0.16);
-    --shadow-glow: 0 6px 18px -6px rgb(192 18 27 / 0.55);
+    --shadow-glow: 0 6px 18px -6px color-mix(in srgb, var(--color-brand-600) 55%, transparent);
 
     --animate-fade-up: fade-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
     --animate-fade-in: fade-in 0.2s ease-out backwards;
@@ -56,7 +57,7 @@
 @layer base {
     :root { color-scheme: light; }
     html { scroll-behavior: smooth; }
-    body { @apply bg-slate-50 text-slate-800 antialiased; background-image: radial-gradient(1200px 500px at 100% -10%, rgb(192 18 27 / 0.045), transparent 60%), radial-gradient(900px 500px at -10% 0%, rgb(66 66 70 / 0.05), transparent 55%); background-attachment: fixed; }
+    body { @apply bg-slate-50 text-slate-800 antialiased; background-image: radial-gradient(1200px 500px at 100% -10%, color-mix(in srgb, var(--color-brand-600) 4.5%, transparent), transparent 60%), radial-gradient(900px 500px at -10% 0%, rgb(66 66 70 / 0.05), transparent 55%); background-attachment: fixed; }
     a { @apply text-brand-700 transition-colors duration-150; }
     a:hover { @apply text-brand-600; }
     ::selection { background: var(--color-brand-100); }

@@ -115,6 +115,26 @@
                             @case('int')
                                 <x-form.input :name="$key" :label="$def['label']" type="number" step="{{ $def['type'] === 'int' ? '1' : '0.01' }}" :value="$values[$key]" :help="$def['help'] ?? null" />
                                 @break
+                            @case('color')
+                                {{-- the theme colour: a colour picker, the colours of the logo as one-click swatches, and how a button will look --}}
+                                <div class="sm:col-span-2" x-data="{ c: @js(old($field, $values[$key])) }">
+                                    <label class="label" for="{{ $field }}">{{ $def['label'] }}</label>
+                                    <div class="flex flex-wrap items-center gap-3">
+                                        <input type="color" id="{{ $field }}" name="{{ $field }}" x-model="c" class="h-10 w-16 cursor-pointer rounded border border-slate-300 bg-white p-0.5">
+                                        <input type="text" x-model="c" maxlength="7" pattern="#[0-9a-fA-F]{6}" class="input w-28 font-mono" aria-label="Colour code">
+                                        @if($logoColors)
+                                            <span class="text-xs text-slate-500">From your logo:</span>
+                                            @foreach($logoColors as $swatch)
+                                                <button type="button" data-no-loading class="h-8 w-8 rounded-full border-2 border-white shadow ring-1 ring-slate-300" style="background: {{ $swatch }}"
+                                                        :class="c.toLowerCase() === '{{ $swatch }}' ? 'ring-2 ring-slate-900' : ''" @click="c = '{{ $swatch }}'" title="{{ $swatch }}" aria-label="Use {{ $swatch }}"></button>
+                                            @endforeach
+                                        @endif
+                                        <span class="rounded-lg px-3 py-1.5 text-sm font-medium text-white shadow-sm" :style="'background:' + c">Preview</span>
+                                    </div>
+                                    @if($def['help'] ?? null)<p class="help">{{ $def['help'] }}</p>@endif
+                                    @error($field)<p class="error-text">{{ $message }}</p>@enderror
+                                </div>
+                                @break
                             @default
                                 <x-form.input :name="$key" :label="$def['label']" :value="$values[$key]" :help="$def['help'] ?? null" />
                         @endswitch
@@ -128,11 +148,19 @@
                                 <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="text-sm">
                             </div>
                             @error('logo')<p class="error-text">{{ $message }}</p>@enderror
-                            <p class="help">PNG, JPG or WebP, up to 1 MB. Shown on the login page, the sidebar and printed receipts.</p>
+                            <p class="help">PNG, JPG or WebP, up to 1 MB. Shown on the login page, the sidebar and printed receipts. Without a logo, a round badge with the shop's initials is used.</p>
+                            <div class="mt-2"><x-form.checkbox name="theme_from_logo" label="Take the theme colour from the new logo" :checked="true" /></div>
                             @if($hasLogo)<div class="mt-2"><x-form.checkbox name="remove_logo" label="Remove the current logo" :checked="false" /></div>@endif
                         </div>
                     @endif
 
+                    @if($group === 'labels')
+                        <p class="help sm:col-span-2">
+                            Barcodes are printed at their standard size, never stretched to fill a label: a maker's EAN-13, UPC-A or EAN-8 number as that GS1 barcode, any other code as Code 128 (ISO/IEC 15417),
+                            with the narrowest bar a whole number of printer dots (at least 0.25 mm), the blank space (quiet zone) scanners need on both sides and bars at least 6.35 mm tall.
+                            @can('products.view')<a href="{{ route('labels.index') }}">Print labels</a>@endcan
+                        </p>
+                    @endif
                     @if($group === 'printing')
                         {{-- live preview of the two fonts: follows the drop-downs above before anything is saved --}}
                         <div class="sm:col-span-2" id="font-preview"
@@ -143,7 +171,7 @@
                             <label class="label">Preview</label>
                             <div class="grid gap-3 sm:grid-cols-2">
                                 <div class="rounded-md border border-dashed border-slate-300 bg-white p-3 text-[12px] leading-snug text-black" :style="'font-family:' + fonts[t] + ';' + (bold ? 'font-weight:700' : '')">
-                                    <div class="text-center text-[15px] font-bold">{{ app(\App\Services\SettingsService::class)->string('shop.name') ?: 'MR TECH' }}</div>
+                                    <div class="text-center text-[15px] font-bold">{{ app(\App\Services\SettingsService::class)->string('shop.name') ?: 'My Shop' }}</div>
                                     <div class="text-center">Thermal receipt · INV-000123</div>
                                     <div class="my-1 border-t border-dashed border-black"></div>
                                     <div class="flex justify-between"><span>HP 85A Toner × 2</span><span>9,000.00</span></div>
@@ -152,7 +180,7 @@
                                     <div class="flex justify-between text-[14px] font-bold"><span>TOTAL</span><span>10,200.00</span></div>
                                 </div>
                                 <div class="rounded-md border border-dashed border-slate-300 bg-white p-3 text-[12px] text-black" :style="'font-family:' + fonts[a] + ';' + (bold ? 'font-weight:700' : '')">
-                                    <div class="text-[17px] font-bold">{{ app(\App\Services\SettingsService::class)->string('shop.name') ?: 'MR TECH' }}</div>
+                                    <div class="text-[17px] font-bold">{{ app(\App\Services\SettingsService::class)->string('shop.name') ?: 'My Shop' }}</div>
                                     <div class="mb-2">A4 invoice / quotation · QTN-000045</div>
                                     <div class="flex justify-between border-b border-slate-300 py-0.5"><span>HP LaserJet 1020 × 1</span><span>32,000.00</span></div>
                                     <div class="flex justify-between border-b border-slate-300 py-0.5"><span>Installation at site</span><span>1,500.00</span></div>

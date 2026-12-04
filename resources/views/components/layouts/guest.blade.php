@@ -2,8 +2,8 @@
 @php
     $settings = app(\App\Services\SettingsService::class);
     $shop = $settings->string('shop.name') ?: config('app.name');
-    $hasLogo = $settings->string('shop.logo_path') !== '';
-    $logoUrl = $hasLogo ? route('branding.logo') : asset('brand/mr-logo.svg');
+    $branding = app(\App\Services\BrandingService::class);
+    $logoUrl = $branding->logoUrl();
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -14,12 +14,12 @@
     <meta name="color-scheme" content="light">
     <meta name="theme-color" content="#ffffff">
     <title>{{ $title }} · {{ $shop }}</title>
-    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
-    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="icon" href="{{ $logoUrl }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style id="theme-color">{!! \App\Support\ThemeColor::css($branding->color()) !!}</style>{{-- only hex colours: see ThemeColor::css() --}}
 </head>
 <body class="relative overflow-x-hidden bg-slate-50">
-{{-- soft, slowly drifting colour behind the sign-in card (the red of the R and the grey of the M) --}}
+{{-- soft, slowly drifting colour behind the sign-in card (the shop's theme colour and a grey) --}}
 <div aria-hidden="true" class="pointer-events-none fixed inset-0 overflow-hidden">
     <div class="absolute -left-24 -top-24 h-96 w-96 animate-drift rounded-full bg-brand-200/50 blur-3xl"></div>
     <div class="absolute -bottom-32 -right-24 h-[28rem] w-[28rem] animate-drift rounded-full bg-slate-300/50 blur-3xl [animation-delay:-6s]"></div>

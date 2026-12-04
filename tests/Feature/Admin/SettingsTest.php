@@ -28,9 +28,11 @@ class SettingsTest extends TestCase
     {
         $s = $this->settings();
 
-        $this->assertSame('MR TECH', $s->get('shop.name'));
-        $this->assertSame('0313-5556182', $s->get('shop.phone'));
-        $this->assertStringContainsString('Taj Mahal Plaza', $s->get('shop.address'));
+        // no shop's own details are built in: a new installation starts blank and the installer asks for them
+        $this->assertSame('My Shop', $s->get('shop.name'));
+        $this->assertSame('', $s->get('shop.phone'));
+        $this->assertSame('', $s->get('shop.address'));
+        $this->assertSame('#1d4ed8', $s->get('theme.color'));
         $this->assertSame('PKR', $s->get('currency.code'));
         $this->assertSame('Rs.', $s->get('currency.symbol'));
         $this->assertFalse($s->bool('tax.enabled'), 'The shop is not registered for sales tax.');
@@ -208,7 +210,7 @@ class SettingsTest extends TestCase
     {
         $admin = $this->admin();
 
-        foreach (['shop', 'currency', 'tax', 'sales', 'inventory', 'printing', 'receipt', 'security', 'numbering'] as $tab) {
+        foreach (['shop', 'currency', 'tax', 'sales', 'inventory', 'printing', 'labels', 'receipt', 'security', 'numbering'] as $tab) {
             $this->actingAs($admin)->get("/admin/settings/{$tab}")->assertOk();
         }
         $this->actingAs($admin)->get('/admin/settings/nonsense')->assertNotFound();
