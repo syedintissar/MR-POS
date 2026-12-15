@@ -84,7 +84,7 @@
             @php($disc = bcadd((string) $item->discount_amount, (string) $item->invoice_discount_share, 2))
             <tr>
                 <td>{{ $i + 1 }}</td>
-                <td>{{ $item->product_name }}<br><span class="small muted">{{ $item->sku }}@if($item->serial_number) · S/N {{ $item->serial_number }}@endif @if($item->warranty_until) · warranty until {{ $item->warranty_until->format('d M Y') }}@endif</span></td>
+                <td><div>{{ $item->product_name }}</div>@include('partials.bill-details', ['product' => $item->product])<span class="small muted">{{ $item->sku }}@if($item->serial_number) · S/N {{ $item->serial_number }}@endif @if($item->warranty_until) · warranty until {{ $item->warranty_until->format('d M Y') }}@endif</span></td>
                 <td class="r">{{ Decimal::trim((string) $item->quantity) }}</td>
                 <td class="r">{{ Money::format($item->unit_price) }}</td>
                 @if($hasDiscount)<td class="r">{{ (float) $disc ? Money::format($disc) : '' }}</td>@endif

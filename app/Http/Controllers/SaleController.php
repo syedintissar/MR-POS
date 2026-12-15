@@ -196,7 +196,7 @@ class SaleController extends Controller
 
     private function document(Sale $sale, string $format, bool $duplicate, bool $autoprint, bool $pdf = false): View
     {
-        $sale->load(['items', 'customer', 'cashier', 'allocations.payment.method']);
+        $sale->load(['items.product.brand', 'customer', 'cashier', 'allocations.payment.method']);
 
         $barcode = null;
         try {

@@ -44,6 +44,8 @@ F2 search · **F4 choose the customer** · F8 hold · F9 pay · F10 complete · 
 - Holding and resuming a sale, printing the receipt or A4 invoice, reprinting
 - Voiding a sale (managers), keyboard shortcuts
 
+Under each product the bill shows its **brand, model and description** as they are on the product page (up to 300 letters of the description), on receipts, A4 invoices, PDFs and the parts on service invoices. Either can be switched off in *Settings → Receipt text*.
+
 ## 3. Customers & collecting payments
 
 ### Customers
@@ -118,6 +120,8 @@ Only people with the *change prices* permission can change a price. Everyone els
 ### Pictures
 Upload a PNG, JPG or WebP up to 2 MB on the product form. The system re-saves it as a smaller JPEG and keeps it safe on the server; it is included in every backup.
 
+How big pictures are shown is set by the administrator in *Settings → Product pictures*: a width and a height (in pixels) for the **products list**, the **till's quick picks and search results**, and the **product page**. A preview follows the numbers while you type. A picture is never stretched, and no picture has to be uploaded again.
+
 ### Categories, brands and units
 *Categories & brands.* Categories go two levels deep (for example *Printer Parts › Drums*). Anything in use cannot be deleted; untick *Active* to hide it. The unit **Allows decimals** setting cannot be turned off once products in that unit have stock history.
 
@@ -144,6 +148,8 @@ A mistaken adjustment is cancelled, not deleted: open it and use **Cancel this a
 
 ### Barcode labels
 *Barcode labels.* Search for products, enter how many labels each needs (or **Fill with stock on hand**), choose the label size and what goes on each label (**shop name**, **product name**, **price**; the shop name can be shortened for small labels), and press **Print labels**. The defaults are set once in *Settings → Barcode labels*, together with the label printer's resolution (203 or 300 dpi, on the printer's sticker).
+
+**Font and text size (administrator):** in *Settings → Barcode labels* choose the **font**, the **font style** (standard, regular, bold, italic, bold italic) and the size in points of the **shop name**, the **product name**, the **code under the bars** and the **price**. *Automatic* fits the text to the label size. A preview shows the label before you save. If the sizes are too big for the label, the text is printed smaller, so that the barcode always keeps the height a scanner needs.
 
 Sizes: label rolls 38 × 25, 50 × 25, 50 × 30 and 58 × 40 mm, and A4 sheets of 24 (70 × 37 mm), 21 (63.5 × 38.1 mm, like Avery L7160) and 65 (38.1 × 21.2 mm, like Avery L7651) labels; a sheet is printed exactly on the label positions and a new sheet starts when one is full. In the print box choose the paper size shown, margins **None** and scale **100%**.
 
@@ -256,8 +262,10 @@ Click a role to tick or untick permissions. Permissions marked *cost / profit* s
 - **Sales tax**: *off* because the shop is not registered. When it is, tick *Charge sales tax*, enter the rate and label (for example GST 18%). No technician is needed.
 - **Sales**: the largest discount a cashier can give without a manager, how long a sale can be voided, store credit, rounding.
 - **Inventory**: the default low-stock level, and whether selling below zero stock is allowed (off).
+- **Product pictures**: the width and height of pictures in the products list, at the till and on the product page.
 - **Printing**: printer name and model (for your reference), paper width (58 / 72 / 80 mm), margins, font size, number of copies, and whether receipts print automatically. Receipts print through the browser to the Windows default printer of each counter PC.
-- **Receipt text**: extra header, footer message, and the terms printed on repair slips. Every printed receipt, invoice, slip, quotation and statement also ends with the fixed line "Software Designed and Developed by Engr. Syed Intissar Mehdi · Contact No 0319-0855540"; it is part of the program, not a setting, so it cannot be changed or removed here.
+- **Barcode labels**: label size, what is printed on a label, and the font, font style and text sizes.
+- **Receipt text**: extra header, footer message, whether each product's **brand and model** and its **description** are printed on the bill (both on at first; switch the description off if you keep private notes in it), and the terms printed on repair slips. Every printed receipt, invoice, slip, quotation and statement also ends with the fixed line "Software Designed and Developed by Engr. Syed Intissar Mehdi · Contact No 0319-0855540"; it is part of the program, not a setting, so it cannot be changed or removed here.
 - **Security**: minimum password length, automatic logout time, and an optional list of allowed computers (the system will not let you lock yourself out).
 - **Document numbers**: the prefix and number of digits for invoices, job cards, receipts and so on. Numbers are never reused.
 

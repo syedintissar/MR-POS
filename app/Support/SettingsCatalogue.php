@@ -53,6 +53,14 @@ final class SettingsCatalogue
             'inventory.low_stock_threshold' => ['group' => 'inventory', 'type' => 'decimal', 'default' => '5', 'label' => 'Default low-stock level', 'help' => 'Used for products without their own minimum.', 'rules' => 'required|numeric|min:0'],
             'inventory.allow_negative_stock' => ['group' => 'inventory', 'type' => 'bool', 'default' => false, 'label' => 'Allow selling below zero stock', 'help' => 'Off by default. When on, sales and service parts may drive stock negative.', 'rules' => 'boolean'],
 
+            // ---- Product pictures (how big they are shown on screen; the stored picture itself is not changed) ----
+            'pictures.list_width' => ['group' => 'pictures', 'type' => 'int', 'default' => 44, 'label' => 'Products list: picture width (pixels)', 'rules' => 'required|integer|min:24|max:300'],
+            'pictures.list_height' => ['group' => 'pictures', 'type' => 'int', 'default' => 44, 'label' => 'Products list: picture height (pixels)', 'rules' => 'required|integer|min:24|max:300'],
+            'pictures.till_width' => ['group' => 'pictures', 'type' => 'int', 'default' => 56, 'label' => 'Till quick picks: picture width (pixels)', 'rules' => 'required|integer|min:24|max:400', 'help' => 'Quick picks and search results at the till. A wide picture moves above the product name.'],
+            'pictures.till_height' => ['group' => 'pictures', 'type' => 'int', 'default' => 56, 'label' => 'Till quick picks: picture height (pixels)', 'rules' => 'required|integer|min:24|max:400'],
+            'pictures.page_width' => ['group' => 'pictures', 'type' => 'int', 'default' => 320, 'label' => 'Product page: picture width (pixels)', 'rules' => 'required|integer|min:80|max:800', 'help' => 'Never wider than its box on the page.'],
+            'pictures.page_height' => ['group' => 'pictures', 'type' => 'int', 'default' => 256, 'label' => 'Product page: picture height (pixels)', 'rules' => 'required|integer|min:80|max:800'],
+
             // ---- Printing (generic; works with any driver-installed printer) --------
             'printing.default_format' => ['group' => 'printing', 'type' => 'select', 'default' => 'thermal', 'label' => 'Default receipt format', 'options' => ['thermal' => 'Thermal receipt', 'a4' => 'A4 invoice'], 'rules' => 'required|in:thermal,a4'],
             'printing.printer_name' => ['group' => 'printing', 'type' => 'string', 'default' => '', 'label' => 'Printer name', 'help' => 'For your reference. The browser prints to the Windows default printer on each counter PC.', 'rules' => 'nullable|string|max:100'],
@@ -72,19 +80,27 @@ final class SettingsCatalogue
             'printing.auto_print_payment' => ['group' => 'printing', 'type' => 'bool', 'default' => false, 'label' => 'Print automatically after a payment is collected', 'rules' => 'boolean'],
             'printing.open_cash_drawer' => ['group' => 'printing', 'type' => 'bool', 'default' => false, 'label' => 'Printer opens the cash drawer', 'help' => 'Enable "open drawer" in the printer driver too. This is a reminder flag for the receipt layout.', 'rules' => 'boolean'],
 
-            // ---- Barcode labels (Products -> Barcode labels; each can be changed for one print run there) ----
+            // ---- Barcode labels (Products -> Barcode labels; the size and what is printed can be changed for one print run there) ----
             'labels.default_size' => ['group' => 'labels', 'type' => 'select', 'default' => LabelSizes::DEFAULT, 'label' => 'Label size', 'options' => LabelSizes::options(), 'rules' => 'required|in:'.implode(',', array_keys(LabelSizes::SIZES)), 'help' => 'Chosen when the Barcode labels page opens.'],
             'labels.printer_dpi' => ['group' => 'labels', 'type' => 'select', 'default' => '203', 'label' => 'Label printer resolution', 'options' => ['203' => '203 dpi (8 dots/mm, most thermal label printers)', '300' => '300 dpi (12 dots/mm)'], 'rules' => 'required|in:203,300', 'help' => 'On the sticker under the printer or in its manual. Every bar is made a whole number of printer dots wide, so bars print evenly and scan first time. A4 sheets are worked out for an office laser or inkjet printer.'],
             'labels.show_shop_name' => ['group' => 'labels', 'type' => 'bool', 'default' => true, 'label' => 'Print the shop name on each label', 'rules' => 'boolean'],
             'labels.shop_name' => ['group' => 'labels', 'type' => 'string', 'default' => '', 'label' => 'Shop name on labels', 'rules' => 'nullable|string|max:40', 'help' => 'Leave empty to use the shop name. A short name fits small labels better.'],
             'labels.show_product_name' => ['group' => 'labels', 'type' => 'bool', 'default' => true, 'label' => 'Print the product name on each label', 'help' => 'Up to two lines; a longer name is cut short.', 'rules' => 'boolean'],
             'labels.show_price' => ['group' => 'labels', 'type' => 'bool', 'default' => false, 'label' => 'Print the sale price on each label', 'rules' => 'boolean'],
+            'labels.font' => ['group' => 'labels', 'type' => 'select', 'default' => LabelText::DEFAULT_FONT, 'label' => 'Font on labels', 'options' => PrintFont::options(), 'rules' => 'required|in:'.implode(',', array_keys(PrintFont::FONTS)), 'help' => 'For the shop name, product name and price. The code under the bars keeps a typewriter font, so every character is easy to read.'],
+            'labels.font_style' => ['group' => 'labels', 'type' => 'select', 'default' => LabelText::DEFAULT_STYLE, 'label' => 'Font style on labels', 'options' => LabelText::styleOptions(), 'rules' => 'required|in:'.implode(',', array_keys(LabelText::STYLES))],
+            'labels.shop_size' => ['group' => 'labels', 'type' => 'select', 'default' => LabelText::AUTO, 'label' => 'Shop name size', 'options' => LabelText::sizeOptions(), 'rules' => 'required|in:'.implode(',', array_keys(LabelText::sizeOptions()))],
+            'labels.name_size' => ['group' => 'labels', 'type' => 'select', 'default' => LabelText::AUTO, 'label' => 'Product name size', 'options' => LabelText::sizeOptions(), 'rules' => 'required|in:'.implode(',', array_keys(LabelText::sizeOptions()))],
+            'labels.code_size' => ['group' => 'labels', 'type' => 'select', 'default' => LabelText::AUTO, 'label' => 'Size of the code under the bars', 'options' => LabelText::sizeOptions(), 'rules' => 'required|in:'.implode(',', array_keys(LabelText::sizeOptions()))],
+            'labels.price_size' => ['group' => 'labels', 'type' => 'select', 'default' => LabelText::AUTO, 'label' => 'Price size', 'options' => LabelText::sizeOptions(), 'rules' => 'required|in:'.implode(',', array_keys(LabelText::sizeOptions()))],
 
             // ---- Receipt / invoice text ------------------------------------------
             'receipt.header' => ['group' => 'receipt', 'type' => 'text', 'default' => '', 'label' => 'Extra header text', 'rules' => 'nullable|string|max:300'],
             'receipt.footer' => ['group' => 'receipt', 'type' => 'text', 'default' => 'Thank you for your business!', 'label' => 'Footer message', 'rules' => 'nullable|string|max:300'],
             'receipt.show_logo' => ['group' => 'receipt', 'type' => 'bool', 'default' => true, 'label' => 'Show logo', 'rules' => 'boolean'],
             'receipt.show_cashier' => ['group' => 'receipt', 'type' => 'bool', 'default' => true, 'label' => 'Show cashier name', 'rules' => 'boolean'],
+            'receipt.show_brand_model' => ['group' => 'receipt', 'type' => 'bool', 'default' => true, 'label' => 'Show the brand and model of each product on the bill', 'help' => 'Thermal receipts, A4 invoices, PDFs and the parts on service invoices. Nothing is printed for a product without them.', 'rules' => 'boolean'],
+            'receipt.show_description' => ['group' => 'receipt', 'type' => 'bool', 'default' => true, 'label' => 'Show the description of each product on the bill', 'help' => 'The description from the product page, up to '.BillDetails::MAX_DESCRIPTION.' letters. Switch this off if you keep private notes there.', 'rules' => 'boolean'],
             'receipt.service_terms' => ['group' => 'receipt', 'type' => 'text', 'default' => 'Devices not collected within 30 days of notification are not our responsibility. Please bring this slip when collecting.', 'label' => 'Service job terms', 'rules' => 'nullable|string|max:1000'],
 
             // ---- Security -----------------------------------------------------

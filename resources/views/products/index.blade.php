@@ -1,3 +1,6 @@
+@php
+    $picture = \App\Support\PictureSize::style('list');   // Settings -> Product pictures
+@endphp
 <x-layouts.app title="Products">
     <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
         <form method="GET" class="flex flex-wrap items-end gap-2">
@@ -44,9 +47,9 @@
                 <tr>
                     <td class="py-1.5">
                         @if($p->image_path)
-                            <a href="{{ route('products.show', $p) }}"><img src="{{ route('products.image', $p) }}?v={{ $p->updated_at?->timestamp }}" alt="" loading="lazy" class="h-11 w-11 rounded border border-slate-200 bg-white object-contain"></a>
+                            <a href="{{ route('products.show', $p) }}"><img src="{{ route('products.image', $p) }}?v={{ $p->updated_at?->timestamp }}" alt="" loading="lazy" style="{{ $picture }}" class="max-w-none rounded border border-slate-200 bg-white object-contain"></a>
                         @else
-                            <div class="flex h-11 w-11 items-center justify-center rounded border border-dashed border-slate-200 text-[10px] text-slate-300">no pic</div>
+                            <div style="{{ $picture }}" class="flex items-center justify-center rounded border border-dashed border-slate-200 text-[10px] text-slate-300">no pic</div>
                         @endif
                     </td>
                     <td class="whitespace-nowrap font-mono text-xs text-slate-600">{{ $p->sku }}</td>

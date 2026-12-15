@@ -385,6 +385,20 @@ class ServiceWebTest extends TestCase
         $this->get(URL::temporarySignedRoute('service.jobs.slip', now()->subMinute(), ['job' => $job->id, 'format' => 'thermal']))->assertForbidden();   // expired
     }
 
+    public function test_the_service_invoice_shows_the_brand_model_and_description_of_the_parts(): void
+    {
+        $toner = $this->stocked('5', '600', ['name' => 'Toner 12A', 'sale_price' => '1500', 'model' => 'Q2612A', 'description' => 'Black, 2,000 pages']);
+        $job = $this->completed('500');
+        $this->as('Manager')->post("/service/jobs/{$job->id}/parts", ['product_id' => $toner->id, 'quantity' => '1'])->assertSessionHas('success');
+        $this->post("/service/jobs/{$job->id}/deliver", ['payments' => [['payment_method_id' => $this->cash(), 'amount' => '2000']]]);
+
+        foreach (['thermal', 'a4'] as $format) {
+            $html = $this->get("/service/jobs/{$job->id}/invoice/{$format}/reprint")->assertOk()->getContent();
+            $this->assertSame(1, substr_count($html, 'Model: Q2612A'), $format);
+            $this->assertSame(1, substr_count($html, 'Black, 2,000 pages'), $format);
+        }
+    }
+
     public function test_the_invoice_pdf_is_a_real_pdf_and_only_for_delivered_jobs(): void
     {
         $job = $this->completed('500');

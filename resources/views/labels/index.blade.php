@@ -15,7 +15,7 @@
             <div class="card">
                 <div class="card-header">
                     <h2 class="card-title">Label settings</h2>
-                    @can('settings.view')<a href="{{ route('settings.index', 'labels') }}" class="text-sm">Change the defaults in Settings</a>@endcan
+                    @can('settings.view')<a href="{{ route('settings.index', 'labels') }}" class="text-sm">Font, text sizes and defaults in Settings</a>@endcan
                 </div>
                 <div class="card-body grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <div><label class="label" for="size">Label size</label>

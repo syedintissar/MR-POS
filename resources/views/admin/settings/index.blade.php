@@ -154,7 +154,73 @@
                         </div>
                     @endif
 
+                    @if($group === 'pictures')
+                        {{-- live preview of the picture boxes: follows the numbers above before anything is saved --}}
+                        <div class="sm:col-span-2" id="picture-preview"
+                             x-data="{ s: {}, px(f, d) { const n = parseInt(document.getElementById('pictures_' + f)?.value, 10); return (isNaN(n) ? d : Math.min(Math.max(n, 1), 800)) + 'px'; },
+                                       read() { this.s = { lw: this.px('list_width', 44), lh: this.px('list_height', 44), tw: this.px('till_width', 56), th: this.px('till_height', 56) }; } }"
+                             x-init="read()" @input.window="read()">
+                            <label class="label">Preview</label>
+                            <div class="grid gap-3 sm:grid-cols-2">
+                                <div class="overflow-x-auto rounded-md border border-dashed border-slate-300 bg-white p-3">
+                                    <div class="mb-2 text-xs text-slate-500">Products list</div>
+                                    <div class="flex items-center gap-3">
+                                        <div class="flex shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-100 text-[10px] text-slate-500" :style="{ width: s.lw, height: s.lh }">picture</div>
+                                        <div class="text-sm font-medium text-slate-900">HP 85A Toner</div>
+                                    </div>
+                                </div>
+                                <div class="rounded-md border border-dashed border-slate-300 bg-white p-3">
+                                    <div class="mb-2 text-xs text-slate-500">Till quick pick</div>
+                                    <div class="w-48 rounded-lg border border-slate-200 p-3 shadow-sm">
+                                        <div class="flex flex-wrap gap-2.5">
+                                            <div class="flex max-w-full shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-100 text-[10px] text-slate-500" :style="{ width: s.tw, height: s.th }">picture</div>
+                                            <div class="min-w-20 flex-1 basis-0"><div class="text-sm font-medium text-slate-900">HP 85A Toner</div><div class="text-[11px] text-slate-600">HP · CE285A</div></div>
+                                        </div>
+                                        <div class="mt-1.5 text-base font-semibold text-slate-900">4,500.00</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="help">A picture keeps its own shape inside the box and is never stretched. Only the size on screen changes, so no picture has to be uploaded again.</p>
+                        </div>
+                    @endif
                     @if($group === 'labels')
+                        {{-- live preview of one label, twice its real size: follows the form above before anything is saved. It repeats the sums of LabelText::layout(). --}}
+                        <div class="sm:col-span-2" id="label-preview"
+                             x-data="{ sizes: @js(\App\Support\LabelSizes::SIZES), fonts: @js(collect(\App\Support\PrintFont::FONTS)->map(fn ($f) => $f[1])), styles: @js(\App\Support\LabelText::STYLES),
+                                       fallback: @js(app(\App\Services\SettingsService::class)->string('shop.name') ?: 'My Shop'), l: null,
+                                       read() {
+                                           const val = (n) => document.getElementById('labels_' + n)?.value, on = (n) => !!document.querySelector('input[type=checkbox][name=labels_' + n + ']')?.checked;
+                                           const z = this.sizes[val('default_size')], st = this.styles[val('font_style')], mm = (n) => val(n) === 'auto' ? null : parseFloat(val(n)) * 25.4 / 72;
+                                           if (!z || !st) return;
+                                           const c = { shop: mm('shop_size'), name: mm('name_size'), code: mm('code_size'), price: mm('price_size') }, show = { shop: on('show_shop_name'), name: on('show_product_name'), price: on('show_price') };
+                                           const f = { shop: c.shop ?? z.text.shop * 0.82, name: c.name ?? z.text.name * 0.8, code: c.code ?? z.text.foot * 0.66, price: c.price ?? z.text.foot * 0.86 };
+                                           const line = { shop: f.shop / 0.82, name: f.name / 0.8, foot: c.code === null && c.price === null ? z.text.foot : Math.max(f.code * 1.25, show.price ? f.price / 0.86 : 0) };
+                                           const inner = z.h - 2 * z.pad[1], needed = Math.max(6.35, 0.15 * (z.w - 2 * z.pad[0])), gaps = 0.4 * (1 + (show.shop ? 1 : 0) + (show.name ? 1 : 0));
+                                           let lines = show.name ? 2 : 0;
+                                           const text = () => (show.shop ? line.shop : 0) + lines * line.name + line.foot;
+                                           if (lines === 2 && inner - gaps - text() < 8.35) lines = 1;
+                                           const reduced = inner - gaps - text() < needed, k = 2 * (reduced ? Math.max(0.1, (inner - gaps - needed) / text()) : 1);
+                                           this.l = { show, reduced, shop: (val('shop_name') || '').trim() || this.fallback, family: this.fonts[val('font')], strong: st[1], nameWeight: st[2], codeWeight: st[3], slant: st[4], lines,
+                                                      w: z.w * 2 + 'mm', h: z.h * 2 + 'mm', pad: z.pad[1] * 2 + 'mm ' + z.pad[0] * 2 + 'mm',
+                                                      f: Object.fromEntries(Object.entries(f).map(([n, v]) => [n, v * k + 'mm'])), line: Object.fromEntries(Object.entries(line).map(([n, v]) => [n, v * k + 'mm'])), nameHeight: line.name * k * lines + 'mm' };
+                                       } }"
+                             x-init="read()" @input.window="read()" @change.window="read()">
+                            <label class="label">Preview (twice the real size)</label>
+                            <template x-if="l">
+                                <div class="overflow-x-auto rounded-md border border-dashed border-slate-300 bg-slate-100 p-3">
+                                    <div class="flex flex-col overflow-hidden bg-white text-center text-black shadow" :style="{ width: l.w, height: l.h, padding: l.pad, gap: '0.8mm', fontFamily: l.family, fontStyle: l.slant }">
+                                        <div x-show="l.show.shop" class="shrink-0 overflow-hidden whitespace-nowrap" :style="{ height: l.line.shop, lineHeight: l.line.shop, fontSize: l.f.shop, fontWeight: l.strong }" x-text="l.shop"></div>
+                                        <div x-show="l.show.name" class="shrink-0 overflow-hidden" :style="{ height: l.nameHeight, lineHeight: l.line.name, fontSize: l.f.name, fontWeight: l.nameWeight }">HP 85A Toner Cartridge CE285A Black, 1,600 pages</div>
+                                        <div class="mx-auto min-h-0 w-4/5 flex-1" style="background: repeating-linear-gradient(90deg, #000 0 2px, #fff 2px 5px, #000 5px 9px, #fff 9px 11px, #000 11px 13px, #fff 13px 17px)"></div>
+                                        <div class="flex shrink-0 items-center whitespace-nowrap" :class="l.show.price ? 'justify-between' : 'justify-center'" :style="{ height: l.line.foot, lineHeight: 1.2 }">
+                                            <span style="font-family: Consolas, 'Courier New', monospace; font-style: normal; letter-spacing: .06em" :style="{ fontSize: l.f.code, fontWeight: l.codeWeight }">P-000123</span>
+                                            <span x-show="l.show.price" :style="{ fontSize: l.f.price, fontWeight: l.strong }">{{ app(\App\Services\SettingsService::class)->string('currency.symbol') }} 4500</span>
+                                        </div>
+                                    </div>
+                                    <p x-show="l.reduced" class="mt-2 text-xs font-medium text-amber-700">These sizes are too big for this label: when printing, the text is made smaller, as shown here, so the barcode still scans.</p>
+                                </div>
+                            </template>
+                        </div>
                         <p class="help sm:col-span-2">
                             Barcodes are printed at their standard size, never stretched to fill a label: a maker's EAN-13, UPC-A or EAN-8 number as that GS1 barcode, any other code as Code 128 (ISO/IEC 15417),
                             with the narrowest bar a whole number of printer dots (at least 0.25 mm), the blank space (quiet zone) scanners need on both sides and bars at least 6.35 mm tall.

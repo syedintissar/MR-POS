@@ -47,6 +47,7 @@ foreach ($p in $Php, $Composer, "$XamppDir\apache\bin\httpd.exe", "$MariaDir\bin
 Set-Location $Repo
 $commit = (& git rev-parse --short HEAD).Trim(); Check 'git'
 $branch = (& git rev-parse --abbrev-ref HEAD).Trim()
+$version = [regex]::Match((& git show HEAD:config/mrpos.php | Out-String), "'version' => '([^']+)'").Groups[1].Value
 if (& git status --porcelain) { Say 'Note: there are uncommitted changes. Only COMMITTED work goes into the installer.' Yellow }
 
 # A fresh output folder. Only ever delete a folder this script made before.
@@ -95,13 +96,19 @@ Say '6/6 The installer itself'
 Copy-Item (Join-Path $PSScriptRoot 'INSTALL-MR-POS.cmd') $Out
 Copy-Item (Join-Path $PSScriptRoot 'install.ps1') $Out
 @"
-MR-POS installer, built $(Get-Date -Format 'yyyy-MM-dd HH:mm') from commit $commit ($branch).
+MR-POS $version installer, built $(Get-Date -Format 'yyyy-MM-dd HH:mm') from commit $commit ($branch).
 
 Install or update: double-click INSTALL-MR-POS.cmd and answer Yes.
 New laptop: you type the first administrator's name, login name and password once, then the shop's name and logo
 (a window opens; the theme colour is taken from the logo, or pick your own). Everything else is automatic.
 The installer is the same for every shop: no shop's name, logo or colour is built in.
-Update: the installer backs up the data first, then replaces the program. Your data, settings and passwords stay.
+
+UPDATE A SHOP THAT ALREADY HAS MR-POS (its data, settings and passwords stay):
+  1. In MR-POS press Backups -> Backup Now. Then close the MR-POS window.
+  2. Double-click INSTALL-MR-POS.cmd and answer Yes.
+  3. It must say "This is an UPDATE". It backs up the data first, then replaces only the program files.
+  4. Open MR-POS: the bottom of the page shows version $version.
+  Never delete C:\MR-POS or C:\mariadb-11.4 to update: the shop's data is in them.
 "@ | Set-Content (Join-Path $Out 'README.txt')
 
 $size = (Get-ChildItem $Out -Recurse -File | Measure-Object Length -Sum).Sum / 1MB

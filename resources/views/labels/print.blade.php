@@ -2,7 +2,8 @@
     use App\Support\LabelBarcode;
     $mm = fn (float $v) => LabelBarcode::mm($v).'mm';
     [$padX, $padY] = $size['pad'];
-    $text = $size['text'];
+    $line = $layout['line'];
+    $letter = $layout['font'];
     $sheet = $size['sheet'];
     $pages = $sheet ? array_chunk($labels, $sheet['cols'] * $sheet['rows']) : [$labels];
 @endphp
@@ -20,15 +21,16 @@
         .bar small { color: #4b5563; }
         .warn { margin: .75rem 1rem; padding: .6rem .9rem; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 6px; font-size: 13px; }
         .label { width: {{ $mm($size['w']) }}; height: {{ $mm($size['h']) }}; padding: {{ $mm($padY) }} {{ $mm($padX) }}; background: #fff; overflow: hidden;
+                 font-family: {!! $font['family'] !!}; font-style: {{ $font['slant'] }};
                  display: flex; flex-direction: column; align-items: stretch; gap: {{ $mm(0.4) }}; page-break-inside: avoid; break-inside: avoid; }
-        .shop { height: {{ $mm($text['shop']) }}; line-height: {{ $mm($text['shop']) }}; font-size: {{ $mm($text['shop'] * 0.82) }}; font-weight: 700; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .02em; }
-        .name { height: {{ $mm($text['name'] * $layout['name_lines']) }}; line-height: {{ $mm($text['name']) }}; font-size: {{ $mm($text['name'] * 0.8) }}; font-weight: 600; text-align: center;
+        .shop { height: {{ $mm($line['shop']) }}; line-height: {{ $mm($line['shop']) }}; font-size: {{ $mm($letter['shop']) }}; font-weight: {{ $font['strong'] }}; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .02em; }
+        .name { height: {{ $mm($line['name'] * $layout['name_lines']) }}; line-height: {{ $mm($line['name']) }}; font-size: {{ $mm($letter['name']) }}; font-weight: {{ $font['name'] }}; text-align: center;
                 overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: {{ max(1, $layout['name_lines']) }}; line-clamp: {{ max(1, $layout['name_lines']) }}; overflow-wrap: anywhere; }
         .code { flex: 0 0 auto; height: {{ $mm($layout['bar_height']) }}; display: flex; justify-content: center; }
         .code svg { display: block; flex: 0 0 auto; }
-        .foot { height: {{ $mm($text['foot']) }}; display: flex; justify-content: {{ $show['price'] ? 'space-between' : 'center' }}; align-items: center; gap: {{ $mm(1) }}; white-space: nowrap; }
-        .hri { font-family: Consolas, 'Courier New', monospace; font-size: {{ $mm($text['foot'] * 0.66) }}; letter-spacing: .06em; overflow: hidden; text-overflow: ellipsis; }
-        .price { font-size: {{ $mm($text['foot'] * 0.86) }}; font-weight: 700; }
+        .foot { height: {{ $mm($line['foot']) }}; line-height: 1; display: flex; justify-content: {{ $show['price'] ? 'space-between' : 'center' }}; align-items: center; gap: {{ $mm(1) }}; white-space: nowrap; }
+        .hri { font-family: Consolas, 'Courier New', monospace; font-size: {{ $mm($letter['code']) }}; font-weight: {{ $font['code'] }}; font-style: normal; line-height: 1.2; letter-spacing: .06em; overflow: hidden; text-overflow: ellipsis; }
+        .price { font-size: {{ $mm($letter['price']) }}; font-weight: {{ $font['strong'] }}; }
         @if($sheet)
         @page { size: A4; margin: 0; }
         .page { width: 210mm; height: 297mm; margin: 6mm auto; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); overflow: hidden;
@@ -51,6 +53,7 @@
         <span>In the print box choose paper <strong>{{ $sheet ? 'A4' : LabelBarcode::mm($size['w']).' × '.LabelBarcode::mm($size['h']).' mm' }}</strong>, margins <strong>None</strong>, scale <strong>100%</strong> (not "Fit to page").</span>
         <small>Barcodes are printed at their standard size for a {{ $dpi }} dpi printer: narrowest bar a whole number of printer dots, blank margins (quiet zones) on both sides, bars at least 6.35 mm tall.</small>
     </div>
+    @if($layout['reduced'])<div class="warn">The text sizes chosen in Settings are too big for this label, so the text was made smaller to keep the barcode scannable. Choose smaller sizes (or Automatic), a taller label, or print less text.</div>@endif
     @foreach($skipped as $s)<div class="warn">Skipped {{ $s }}</div>@endforeach
     @foreach($pages as $page)
         <div class="page">
@@ -59,7 +62,7 @@
                     @if($show['shop'])<div class="shop">{{ $shopName }}</div>@endif
                     @if($show['name'])<div class="name">{{ $l['name'] }}</div>@endif
                     <div class="code" title="{{ $l['type'] }}">{!! $l['svg'] !!}</div>
-                    <div class="foot"><span class="hri">{{ $l['value'] }}</span>@if($l['price'] !== null)<span class="price">{{ $currency }} {{ $l['price'] }}</span>@endif</div>
+                    <div class="foot"><span class="hri"@if($l['foot']['code'] < $letter['code']) style="font-size: {{ $mm($l['foot']['code']) }}"@endif>{{ $l['value'] }}</span>@if($l['price'] !== null)<span class="price"@if($l['foot']['price'] < $letter['price']) style="font-size: {{ $mm($l['foot']['price']) }}"@endif>{{ $l['price'] }}</span>@endif</div>
                 </div>
             @endforeach
         </div>

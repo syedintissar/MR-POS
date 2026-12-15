@@ -87,6 +87,7 @@
         @foreach($items as $i)
             <div class="item">
                 <div>{{ $i->description }}</div>
+                @include('partials.bill-details', ['product' => $i->product])
                 <div class="row small"><span>{{ Decimal::trim((string) $i->quantity) }} x {{ Money::format($i->unit_price) }}</span><span class="b">{{ Money::format($i->line_total) }}</span></div>
                 @if((float) $i->discount_amount)<div class="small r">discount - {{ Money::format($i->discount_amount) }}</div>@endif
             </div>

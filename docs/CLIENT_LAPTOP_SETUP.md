@@ -23,7 +23,15 @@ What it does by itself: installs the Visual C++ runtime; puts PHP and Apache in 
 
 If it stops with a red message, fix what it says and double-click **INSTALL-MR-POS.cmd** again: it continues and never deletes data.
 
-**Updating later:** build a new installer on the developer's PC, close the MR-POS window on the laptop, and run the new **INSTALL-MR-POS.cmd**. It sees that MR-POS is installed, **backs up the data first**, replaces the program files (never `.env`, uploads or backups) and applies the database changes. Passwords, settings, roles, the shop's name, logo and colour, and data stay.
+**Updating later:** build a new installer on the developer's PC, close the MR-POS window on the laptop, and run the new **INSTALL-MR-POS.cmd**. It sees that MR-POS is installed, **backs up the data first**, replaces the program files (never `.env`, uploads or backups) and applies the database changes. Passwords, settings, roles, the shop's name, logo and colour, and data stay. Step by step:
+
+1. On the laptop, make a backup in the program (**Backups → Backup Now**) and copy it to a USB stick. The installer makes its own backup too.
+2. Close the MR-POS window.
+3. Copy the new `MR-POS-Installer` folder to the laptop and double-click **INSTALL-MR-POS.cmd** in it. Answer **Yes**.
+4. It must say **"MR-POS is already installed in C:\MR-POS. This is an UPDATE"**. If it says *New installation*, close it and call the developer: the program is in another folder.
+5. When it finishes, open MR-POS. The version at the bottom of the page is the new one, and the products, sales and customers are all there.
+
+Never delete `C:\MR-POS` or `C:\mariadb-11.4` to update: the shop's data is in them.
 
 **Without the window** (for a scripted install): `install.ps1 -ShopName "Star Computers" -LogoPath D:\logo.png -ThemeColor auto` (`-ThemeColor` is `#rrggbb` or `auto` for the logo's main colour). The same can be set at any time with `php artisan pos:brand --name="…" --logo=… --color=auto`.
 

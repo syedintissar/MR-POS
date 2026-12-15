@@ -1,3 +1,6 @@
+@php
+    $picture = \App\Support\PictureSize::style('till');   // Settings -> Product pictures
+@endphp
 <x-layouts.app title="Point of sale">
     @include('cashbook._reminder')
     <div x-data="posApp(@js($config))" @keydown.window="onKey($event)" class="space-y-3">
@@ -63,10 +66,11 @@
                         <template x-for="p in ((query.trim() || category) ? results : quick)" :key="p.id">
                             <button type="button" data-no-loading @click="add(p); query = ''; results = []; category = null; $nextTick(() => document.getElementById('pos-search').focus())"
                                     class="rounded-lg border border-slate-200 bg-white p-3 text-left shadow-sm transition hover:border-brand-500 hover:shadow">
-                                <div class="flex gap-2.5">
-                                    <template x-if="p.image"><img :src="p.image" alt="" loading="lazy" class="h-14 w-14 shrink-0 rounded border border-slate-200 bg-white object-contain"></template>
-                                    <template x-if="!p.image"><div class="flex h-14 w-14 shrink-0 items-center justify-center rounded border border-dashed border-slate-200 text-[10px] text-slate-300">no pic</div></template>
-                                    <div class="min-w-0">
+                                {{-- the picture size comes from Settings -> Product pictures; when it leaves no room beside it, the name goes below --}}
+                                <div class="flex flex-wrap gap-2.5">
+                                    <template x-if="p.image"><img :src="p.image" alt="" loading="lazy" style="{{ $picture }}" class="max-w-full shrink-0 rounded border border-slate-200 bg-white object-contain"></template>
+                                    <template x-if="!p.image"><div style="{{ $picture }}" class="flex max-w-full shrink-0 items-center justify-center rounded border border-dashed border-slate-200 text-[10px] text-slate-300">no pic</div></template>
+                                    <div class="min-w-20 flex-1 basis-0">
                                         <div class="line-clamp-2 text-sm font-medium text-slate-900" x-text="p.name"></div>
                                         <div class="truncate text-[11px] text-slate-600" x-show="p.brand || p.model" x-text="[p.brand, p.model].filter(Boolean).join(' · ')"></div>
                                         <div class="font-mono text-[11px] text-slate-500" x-text="p.sku"></div>

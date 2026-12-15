@@ -91,7 +91,7 @@
             <thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Discount</th><th class="r">Amount</th></tr></thead>
             <tbody>
             @foreach($items as $i)
-                <tr><td>{{ $i->description }}</td><td class="r">{{ Decimal::trim((string) $i->quantity) }}</td><td class="r">{{ Money::format($i->unit_price) }}</td><td class="r">{{ (float) $i->discount_amount ? Money::format($i->discount_amount) : '' }}</td><td class="r">{{ Money::format($i->line_total) }}</td></tr>
+                <tr><td>{{ $i->description }}@include('partials.bill-details', ['product' => $i->product])</td><td class="r">{{ Decimal::trim((string) $i->quantity) }}</td><td class="r">{{ Money::format($i->unit_price) }}</td><td class="r">{{ (float) $i->discount_amount ? Money::format($i->discount_amount) : '' }}</td><td class="r">{{ Money::format($i->line_total) }}</td></tr>
             @endforeach
             </tbody>
         </table>

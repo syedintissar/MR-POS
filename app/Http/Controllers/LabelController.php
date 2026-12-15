@@ -10,6 +10,7 @@ use App\Services\SettingsService;
 use App\Support\Decimal;
 use App\Support\LabelBarcode;
 use App\Support\LabelSizes;
+use App\Support\LabelText;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use InvalidArgumentException;
@@ -22,12 +23,6 @@ use InvalidArgumentException;
 class LabelController extends Controller
 {
     private const MAX_LABELS = 1000;
-
-    /** Space between the blocks of a label (mm). */
-    private const GAP_MM = 0.4;
-
-    /** Bars taller than this add nothing for a handheld scanner (mm). */
-    private const MAX_BAR_HEIGHT_MM = 20.0;
 
     public function index(Request $request, SettingsService $settings): View
     {
@@ -81,7 +76,8 @@ class LabelController extends Controller
 
         $size = LabelSizes::get($d['size']);
         $dpi = $size['sheet'] !== null ? LabelSizes::SHEET_DPI : max(203, $settings->int('labels.printer_dpi'));
-        $layout = $this->layout($size, $show);
+        $layout = LabelText::layout($size, $show, LabelText::chosenSizes());
+        $currency = $settings->string('currency.symbol');
 
         $labels = [];
         $skipped = [];
@@ -94,11 +90,13 @@ class LabelController extends Controller
 
                 continue;
             }
+            $price = $show['price'] ? trim($currency.' '.Decimal::trim(Decimal::round((string) $p->sale_price, 2))) : null;
+            $foot = LabelText::footSizes($layout, $barcode['text'], $price);
             for ($i = 0; $i < $wanted[$p->id]; $i++) {
                 $labels[] = [
                     'svg' => $barcode['svg'], 'value' => $barcode['text'], 'type' => $barcode['type'],
                     'name' => mb_strimwidth($p->name, 0, 80, '…'), 'sku' => $p->sku,
-                    'price' => $show['price'] ? Decimal::trim(Decimal::round((string) $p->sale_price, 2)) : null,
+                    'price' => $price, 'foot' => $foot,
                 ];
             }
         }
@@ -111,39 +109,12 @@ class LabelController extends Controller
             'show' => $show,
             'shopName' => $shopName,
             'dpi' => $dpi,
-            'currency' => $settings->string('currency.symbol'),
+            'font' => LabelText::css(),
         ]);
     }
 
     private function defaultShopName(SettingsService $settings): string
     {
         return trim($settings->string('labels.shop_name')) ?: trim($settings->string('shop.name'));
-    }
-
-    /**
-     * How the label is divided from top to bottom: shop name, product name (two lines when there is room, else one), the bars, and the
-     * bottom row (the code under the bars, and the price). The bars get what is left.
-     *
-     * @param  array<string, mixed>  $size
-     * @param  array{shop: bool, name: bool, price: bool}  $show
-     * @return array{width: float, bar_height: float, name_lines: int}
-     */
-    private function layout(array $size, array $show): array
-    {
-        [$padX, $padY] = $size['pad'];
-        $innerHeight = $size['h'] - 2 * $padY;
-        $text = $size['text'];
-
-        $barHeight = 0.0;
-        $lines = 0;
-        foreach ($show['name'] ? [2, 1] : [0] as $lines) {
-            $blocks = ($show['shop'] ? $text['shop'] + self::GAP_MM : 0) + ($lines > 0 ? $lines * $text['name'] + self::GAP_MM : 0) + self::GAP_MM + $text['foot'];
-            $barHeight = min(self::MAX_BAR_HEIGHT_MM, round($innerHeight - $blocks, 2));
-            if ($barHeight >= LabelBarcode::MIN_BAR_HEIGHT_MM + 2) {
-                break;  // the barcode keeps a comfortable height
-            }
-        }
-
-        return ['width' => $size['w'] - 2 * $padX, 'bar_height' => $barHeight, 'name_lines' => $lines];
     }
 }

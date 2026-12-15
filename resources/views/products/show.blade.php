@@ -89,7 +89,7 @@
 
             <div class="space-y-5">
                 @if($product->image_path)
-                    <div class="card card-body"><img src="{{ route('products.image', $product) }}?v={{ $product->updated_at?->timestamp }}" alt="{{ $product->name }}" class="max-h-64 w-full rounded object-contain"></div>
+                    <div class="card card-body"><img src="{{ route('products.image', $product) }}?v={{ $product->updated_at?->timestamp }}" alt="{{ $product->name }}" style="{{ \App\Support\PictureSize::pageStyle() }}" class="mx-auto max-w-full rounded object-contain"></div>
                 @endif
                 <div class="card">
                     <div class="card-header"><h3 class="card-title">Details</h3></div>

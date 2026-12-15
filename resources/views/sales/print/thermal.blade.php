@@ -69,6 +69,7 @@
         @php($disc = bcadd((string) $item->discount_amount, (string) $item->invoice_discount_share, 2))
         <div class="item">
             <div>{{ $item->product_name }}</div>
+            @include('partials.bill-details', ['product' => $item->product])
             <div class="row small"><span>{{ Decimal::trim((string) $item->quantity) }} x {{ Money::format($item->unit_price) }}</span><span class="b">{{ Money::format($item->line_total) }}</span></div>
             @if((float) $disc)<div class="small r">discount - {{ Money::format($disc) }}</div>@endif
             @if($item->serial_number)<div class="small">S/N: {{ $item->serial_number }}</div>@endif

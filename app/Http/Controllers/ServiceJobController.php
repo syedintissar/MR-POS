@@ -315,7 +315,7 @@ class ServiceJobController extends Controller
     private function document(ServiceJob $job, string $doc, string $format, bool $duplicate, bool $autoprint, bool $pdf = false): View
     {
         $job->load(['customer', 'serviceType', 'brand', 'technician', 'creator', 'deliverer', 'allocations.payment.method']);
-        $items = $job->items()->where('status', 'active')->get();
+        $items = $job->items()->with('product.brand')->where('status', 'active')->get();
 
         $number = $doc === 'invoice' ? (string) $job->invoice_no : $job->job_no;
         $barcode = null;

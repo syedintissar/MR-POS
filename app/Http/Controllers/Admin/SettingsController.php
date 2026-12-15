@@ -31,6 +31,7 @@ class SettingsController extends Controller
         'sales' => 'Sales',
         'payment_methods' => 'Payment methods',
         'inventory' => 'Inventory',
+        'pictures' => 'Product pictures',
         'printing' => 'Printing',
         'labels' => 'Barcode labels',
         'receipt' => 'Receipt text',

@@ -210,7 +210,7 @@ class SettingsTest extends TestCase
     {
         $admin = $this->admin();
 
-        foreach (['shop', 'currency', 'tax', 'sales', 'inventory', 'printing', 'labels', 'receipt', 'security', 'numbering'] as $tab) {
+        foreach (['shop', 'currency', 'tax', 'sales', 'inventory', 'pictures', 'printing', 'labels', 'receipt', 'security', 'numbering'] as $tab) {
             $this->actingAs($admin)->get("/admin/settings/{$tab}")->assertOk();
         }
         $this->actingAs($admin)->get('/admin/settings/nonsense')->assertNotFound();
