@@ -100,6 +100,7 @@
 
     @if($s->string('receipt.footer'))<div class="sep"></div><div class="c small">{{ $s->string('receipt.footer') }}</div>@endif
     @if($barcode)<div class="bc">{!! $barcode !!}<div class="small">{{ $sale->invoice_no }}</div></div>@endif
+    @include('partials.print-credit')
     @if($s->bool('printing.open_cash_drawer'))<div class="small c">&nbsp;</div>@endif
 </div>
 @endfor

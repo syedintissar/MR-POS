@@ -58,6 +58,7 @@
             <tfoot><tr><td colspan="2">Totals · closing balance</td><td class="r">{{ Money::format($statement['debit']) }}</td><td class="r">{{ Money::format($statement['credit']) }}</td><td class="r">{{ Money::format($statement['closing']) }}</td></tr></tfoot>
         </table>
         <p class="muted" style="margin-top:10px">{{ Money::symbol() }} · A positive closing balance is the amount owed to the supplier; a negative one is an advance held by the supplier.</p>
+        @include('partials.print-credit')
     </div>
 </body>
 </html>

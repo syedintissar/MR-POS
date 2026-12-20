@@ -331,6 +331,20 @@ class BackupTest extends BackupTestCase
         $this->assertSame(1, Backup::query()->where('tier', 'monthly')->count());
     }
 
+    public function test_on_the_weekly_day_only_the_first_daily_backup_becomes_the_weekly_copy(): void
+    {
+        $weeklyDay = (int) app(SettingsService::class)->get('backup.weekly_day');
+        $this->travelTo(now()->next($weeklyDay)->setTime(9, 0));
+
+        $first = $this->service()->create(Backup::TIER_DAILY);
+        $this->travel(12)->hours();
+        $this->service()->create(Backup::TIER_DAILY);
+
+        $weeklies = Backup::query()->where('tier', 'weekly')->get();
+        $this->assertCount(1, $weeklies, 'a second backup on the weekly day must not make a second weekly copy');
+        $this->assertSame($first->sha256, $weeklies->first()->sha256);
+    }
+
     public function test_health_warns_when_there_has_never_been_a_backup(): void
     {
         $w = collect(app(BackupHealth::class)->warnings());

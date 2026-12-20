@@ -107,6 +107,7 @@
     @endif
 
     @if($barcode)<div class="bc">{!! $barcode !!}<div class="small">{{ $number }}</div></div>@endif
+    @include('partials.print-credit')
 </div>
 @endfor
 @if($autoprint)

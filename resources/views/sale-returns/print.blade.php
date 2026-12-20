@@ -77,6 +77,7 @@
 
     @if($s->string('receipt.footer'))<div class="sep"></div><div class="c small">{{ $s->string('receipt.footer') }}</div>@endif
     @if($barcode)<div class="bc">{!! $barcode !!}<div class="small">{{ $return->return_no }}</div></div>@endif
+    @include('partials.print-credit')
 </div>
 @endfor
 @if($autoprint)
